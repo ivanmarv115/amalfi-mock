@@ -33,7 +33,7 @@ window.CATEGORIES = [
   {
     "slug": "arte",
     "name": "Arte",
-    "image": "img/p/charm-colgante-arcoiris.jpg"
+    "image": "img/p/charm-lirios-del-valle.jpg"
   },
   {
     "slug": "charms-colgantes",
@@ -78,7 +78,7 @@ window.CATEGORIES = [
   {
     "slug": "flores",
     "name": "Flores",
-    "image": "img/p/charm-campanillas-blancas.jpg"
+    "image": "img/p/charm-colgante-flor-rosa.jpg"
   },
   {
     "slug": "gotico",
@@ -563,7 +563,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Colgante Arcoíris",
-    "category": "arte",
+    "category": null,
     "shape": "dangle",
     "price": 35000,
     "compareAt": 70000,
@@ -582,7 +582,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Colgante Astronauta",
-    "category": "arte",
+    "category": null,
     "shape": "dangle",
     "price": 35000,
     "compareAt": 70000,
@@ -601,7 +601,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Colgante Estatua de la Libertad",
-    "category": "arte",
+    "category": null,
     "shape": "dangle",
     "price": 35000,
     "compareAt": 70000,
@@ -620,7 +620,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Colgante Torre Eiffel",
-    "category": "arte",
+    "category": null,
     "shape": "dangle",
     "price": 35000,
     "compareAt": 70000,
@@ -639,7 +639,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Colgante Café para Llevar",
-    "category": "arte",
+    "category": null,
     "shape": "dangle",
     "price": 35000,
     "compareAt": 70000,
@@ -1591,6 +1591,9 @@ window.PRODUCTS = [
         "units": 3
       }
     ],
+    "also": [
+      "arte"
+    ],
     "id": "p75",
     "description": "Charm de acero inoxidable compatible con pulseras italianas de 9 mm."
   },
@@ -1614,6 +1617,9 @@ window.PRODUCTS = [
         "color": "plata",
         "units": 9
       }
+    ],
+    "also": [
+      "arte"
     ],
     "id": "p76",
     "description": "Charm de acero inoxidable compatible con pulseras italianas de 9 mm."

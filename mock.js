@@ -4,6 +4,8 @@
   const fmt = (n) => money.format(n);
   const byId = new Map(PRODUCTS.map((p) => [p.id, p]));
   const catBySlug = new Map(CATEGORIES.map((c) => [c.slug, c]));
+  // A charm's main category, plus any it is "also" listed in (no category = only under Todos).
+  const inCat = (p, slug) => p.category === slug || (p.also || []).includes(slug);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // Selected color per product (card + modal share it)
@@ -259,10 +261,10 @@
     }
 
     function renderPicker() {
-      const cats = CATEGORIES.filter((c) => PICKABLE.some((p) => p.category === c.slug));
+      const cats = CATEGORIES.filter((c) => PICKABLE.some((p) => inCat(p, c.slug)));
       $("#pick-chips").innerHTML = [`<button class="chip ${pickCat ? "" : "on"}" data-cat="">Todos</button>`,
         ...cats.map((c) => `<button class="chip ${pickCat === c.slug ? "on" : ""}" data-cat="${c.slug}">${esc(c.name)}</button>`)].join("");
-      $("#pick-grid").innerHTML = PICKABLE.filter((p) => !pickCat || p.category === pickCat).map((p) => {
+      $("#pick-grid").innerHTML = PICKABLE.filter((p) => !pickCat || inCat(p, pickCat)).map((p) => {
         const color = sel(p), n = avail(p, color);
         return `<div class="pick" data-pid="${p.id}">
           <button class="pick-img" data-pick="${p.id}" ${n <= 0 ? "disabled" : ""} aria-label="Sumar ${esc(p.name)}">${pimg(p, color)}<span class="pick-plus">+</span></button>
@@ -325,7 +327,7 @@
     }
     if (kind === "c" && catBySlug.has(arg)) {
       renderCats(arg);
-      return viewGrid(catBySlug.get(arg).name, "", PRODUCTS.filter((p) => p.category === arg));
+      return viewGrid(catBySlug.get(arg).name, "", PRODUCTS.filter((p) => inCat(p, arg)));
     }
     if (kind === "nosotros") {
       renderCats(null);
@@ -385,7 +387,7 @@
       <button class="icon-btn modal-close" data-close aria-label="Cerrar">✕</button>
       <div class="modal-img">${pimg(p, color, true)}</div>
       <div class="modal-info">
-        <span class="modal-cat">${esc(catBySlug.get(p.category).name)}</span>
+        ${p.category ? `<span class="modal-cat">${esc(catBySlug.get(p.category).name)}</span>` : ""}
         <h2>${esc(p.name)}</h2>
         <div class="price">${fmt(p.price)} ${p.compareAt ? `<s>${fmt(p.compareAt)}</s>` : ""}</div>
         <div class="swatches">${swatches(p, color)}</div>
