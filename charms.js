@@ -5,7 +5,6 @@
   const METALS = {
     plata:      ["#fbfbfb", "#c4c4c4", "#9e9e9e", "#ececec"],
     oro:        ["#fff1b8", "#e2b84a", "#b88a1e", "#f6db86"],
-    "oro-rosa": ["#fbe2d9", "#d9a08f", "#b07463", "#f3cbbd"],
   };
 
   // Each design draws inside a 100 x 100 box. First element is the enamel background.
@@ -39,6 +38,8 @@
     trebol: `<rect width="100" height="100" fill="#fff"/><g fill="#2f8f46"><circle cx="50" cy="34" r="13"/><circle cx="34" cy="52" r="13"/><circle cx="66" cy="52" r="13"/></g><path d="M50 52q2 20 10 30" stroke="#2f8f46" stroke-width="4" fill="none"/>`,
   };
 
+  const SETS = { calavera: ["rosa", "calavera", "luna"], arbol: ["regalo", "arbol", "estrella"], concha: ["ola", "concha", "estrella"] };
+
   function metalGrad(id, metal) {
     const m = METALS[metal] || METALS.plata;
     return `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
@@ -69,9 +70,17 @@
       <path d="M${x + 6} ${y + 14}h${w - 12}" stroke="rgba(255,255,255,.7)" stroke-width="1"/>`;
   }
 
-  function svg(design = "liso", metal = "plata", shape = "link") {
+  function svg(design = "liso", metal = "plata", shape = "link", aspect = 1) {
     const g = `m${++uid}`;
     const d = D[design] ?? D.liso;
+
+    if (shape === "face") {
+      // Just the enamel art (used as a texture by the 3D bracelet).
+      const bg = bgFill(d);
+      // aspect = width / height of the enamel plate; the art stays centered, the background fills the rest.
+      const vw = 100 * aspect, vx = (100 - vw) / 2;
+      return `<svg viewBox="${vx} 0 ${vw} 100" width="${Math.round(256 * aspect)}" height="256" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs>${metalGrad(g, metal)}</defs><rect x="${vx}" width="${vw}" height="100" fill="${bg || `url(#${g})`}"/>${d}</svg>`;
+    }
     let body = "";
 
     if (shape === "dangle") {
@@ -94,10 +103,26 @@
         const k = i - (n - 1) / 2;
         const x = x0 + i * (size + gap), y = 96 - k * k * 9;
         const cx = x + size / 2, cy = y + size / 2;
-        return `<g transform="rotate(${-k * 12} ${cx} ${cy})">${link(g, k === 0 ? d : D.liso, x, y, size, size)}</g>`;
+        return `<g transform="rotate(${-k * 12} ${cx} ${cy})">${link(g, k === 0 ? d : D.liso, x, y + 2, size, size * 0.9)}</g>`;
       }).join("");
+    } else if (shape === "set") {
+      // Three links side by side; companions give each set its theme.
+      const trio = SETS[design] || [design, design, design];
+      body = trio.map((k, i) => link(g, D[k] ?? D.liso, 10 + i * 61, 66, 58, 68)).join("");
+    } else if (shape === "tool") {
+      // Small opener tool: rounded handle + flat tip.
+      body = `
+        <g transform="rotate(-35 100 100)">
+          <rect x="88" y="20" width="24" height="96" rx="10" fill="#2b2627"/>
+          <rect x="92" y="28" width="16" height="80" rx="7" fill="#463f40"/>
+          <path d="M91 114h18l-3 54a6 6 0 0 1-12 0z" fill="url(#${g})" stroke="rgba(0,0,0,.25)"/>
+          <path d="M96 168h8" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+        </g>`;
+    } else if (shape === "tile") {
+      // Edge-to-edge link, used by the bracelet builder.
+      body = link(g, d, 1, 10, 198, 180);
     } else {
-      body = link(g, d, 36, 36, 128, 128);
+      body = link(g, d, 28, 37, 144, 130); // 10 × 9 like a real link
     }
 
     return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${metalGrad(g, metal)}</defs>${body}</svg>`;

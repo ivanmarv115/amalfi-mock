@@ -33,26 +33,68 @@
     const max = variant(p, color)?.units || 0;
     q = Math.max(0, Math.min(q, max));
     if (q === 0) delete cart[key]; else cart[key] = q;
+    if (!lines().length) { builds = []; saveBuilds(); }
     save(); renderCartCount(); renderCart(); refreshStock(p);
   }
   const lines = () => Object.entries(cart).filter(([k]) => byId.has(k.split("|")[0]));
   const total = () => lines().reduce((s, [k, q]) => s + byId.get(k.split("|")[0]).price * q, 0);
 
+  // Product photo for the chosen color (falls back to any photo the product has).
+  const photoOf = (p, color) => (p.images && (p.images[color] || Object.values(p.images)[0])) || "";
+  const pimg = (p, color, eager) => `<img src="${photoOf(p, color)}" alt="${esc(p.name)}" ${eager ? "" : "loading=\"lazy\""} decoding="async">`;
+
   // ---------- header: categories ----------
   function catCircle(c, active) {
-    const [d, m, s] = c.icon;
     return `<a class="cat ${active ? "active" : ""}" href="#/c/${c.slug}">
-      <span class="cat-img">${Charms.svg(d, m, s)}</span><span class="cat-name">${esc(c.name)}</span></a>`;
+      <span class="cat-img"><img src="${c.image}" alt=""></span><span class="cat-name">${esc(c.name)}</span></a>`;
   }
+  // After a click in the strip, the chosen category slides (instead of jumping) to the middle.
+  let slideNext = false;
+  // A category picked from the menu (or the nav) bursts from its circle in the strip once that is
+  // centred, instead of from the menu link, which on phones sits at the edge of the screen.
+  let pendingBurst = null;
+  const burstFromCircle = (slug, href) => Themes.burst(slug, ...center($(`#cats a[href="${href}"] .cat-img`)), () => $(`#cats a[href="${href}"] .cat-img`));
+  const center = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   function renderCats(activeSlug) {
-    $("#cats").innerHTML = CATEGORIES.map((c) => catCircle(c, c.slug === activeSlug)).join("");
-    const strip = $("#cats"), act = $(".cat.active", strip);
+    const strip = $("#cats"), keep = strip.scrollLeft;
+    strip.innerHTML = CATEGORIES.filter((c) => !c.hidden).map((c) => catCircle(c, c.slug === activeSlug)).join("");
+    strip.scrollTo({ left: keep, behavior: "instant" });
+    const act = $(".cat.active", strip);
+    const smooth = slideNext; slideNext = false;
+    const pend = pendingBurst; pendingBurst = null;
     if (act) requestAnimationFrame(() => {
       const a = act.getBoundingClientRect(), s = strip.getBoundingClientRect();
-      strip.scrollTo({ left: strip.scrollLeft + (a.left - s.left) - (s.width - a.width) / 2, behavior: "instant" });
+      strip.scrollTo({ left: strip.scrollLeft + (a.left - s.left) - (s.width - a.width) / 2, behavior: smooth ? "smooth" : "instant" });
+      if (pend && act.getAttribute("href") === pend.href) burstFromCircle(pend.slug, pend.href);
     });
+    else if (pend) Themes.burst(pend.slug, ...pend.at);
   }
-  $("#dropdown-menu").innerHTML = CATEGORIES.map((c) => `<a href="#/c/${c.slug}">${esc(c.name)}</a>`).join("");
+  $("#dropdown-menu").innerHTML = `<a href="#/charms">Todos</a>` + CATEGORIES.filter((c) => !c.hidden).map((c) => `<a href="#/c/${c.slug}">${esc(c.name)}</a>`).join("");
+  // The menu opens on hover/focus (CSS). After picking a category, close it and keep it closed
+  // until the pointer leaves it or the "Charms" button is used again.
+  const dropdown = $(".dropdown");
+  $("#dropdown-menu").addEventListener("click", (e) => {
+    if (!e.target.closest("a")) return;
+    dropdown.classList.add("closed");
+    document.activeElement?.blur();
+  });
+  dropdown.addEventListener("mouseleave", () => dropdown.classList.remove("closed"));
+  $(".dropdown-toggle").addEventListener("pointerdown", () => dropdown.classList.remove("closed"));
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#/c/"], a[href="#/charms"]');
+    if (!a || !window.Themes) return;
+    const slug = a.getAttribute("href") === "#/charms" ? "todos" : a.getAttribute("href").slice(4);
+    const href = a.getAttribute("href"), at = center(a.querySelector(".cat-img") || a);
+    if (a.closest("#cats")) {
+      // In the strip the burst starts now and follows the circle as it slides to the middle
+      // (the strip is redrawn, so the circle is looked up again each frame).
+      slideNext = true;
+      Themes.burst(slug, ...at, () => $(`#cats a[href="${href}"] .cat-img`));
+    } else if ($(`#cats a[href="${href}"]`)) {
+      if (location.hash === href) burstFromCircle(slug, href); // already open: nothing re-renders
+      else pendingBurst = { slug, href, at };
+    } else Themes.burst(slug, ...at);
+  });
   $("#cats-left").onclick = () => $("#cats").scrollBy({ left: -400 });
   $("#cats-right").onclick = () => $("#cats").scrollBy({ left: 400 });
 
@@ -80,7 +122,7 @@
     return `<article class="card" data-pid="${p.id}">
       <div class="card-img" data-open="${p.id}">
         ${p.compareAt ? `<span class="badge-sale">-${Math.round((1 - p.price / p.compareAt) * 100)}%</span>` : ""}
-        ${Charms.svg(p.design, color, p.shape)}
+        ${pimg(p, color)}
         ${allOut ? `<span class="badge-out">AGOTADO</span>` : ""}
       </div>
       <h3 class="card-name" data-open="${p.id}">${esc(p.name)}</h3>
@@ -114,12 +156,168 @@
     if (s) { s.value = sort; s.onchange = () => { sortMode = s.value; route(); }; }
   }
   let sortMode = "";
+  let afterSwatch = null; // set by views that show swatches outside product cards
+
+  // ---------- home (5 sections) ----------
+  // Photo slots: placeholders until Jazmín sends real photos.
+  const pic = (file, alt, cls = "") => `<div class="photo real ${cls}"><img src="img/${file}" alt="${alt}" loading="lazy"></div>`;
+  const photo = (inner, label, cls = "") => `<div class="photo ${cls}">${inner}<span class="photo-tag">${label}</span></div>`;
+
+  function viewHome() {
+    $("#view").innerHTML = `
+      <section class="hero">
+        <div class="hero-text">
+          <span class="hero-kicker">Navidad en Amalfi</span>
+          <h1>Por cada 6 charms,<br>la pulsera es de regalo</h1>
+          <p>Elegí tus favoritos y armá una pulsera única.</p>
+          <a class="btn-rect light" href="#/arma">Armá tu pulsera</a>
+        </div>
+        <div class="hero-photos">
+          ${pic("pulsera-dorada.jpg", "Pulsera italiana gold")}
+          ${pic("pulsera-plateada.jpg", "Pulsera italiana silver")}
+        </div>
+      </section>
+
+      <section class="how">
+        <div class="how-text">
+          <h2 class="kicker-title">Pulseras italianas y charms: cómo funcionan</h2>
+          <p>Una pulsera italiana está hecha de pequeños eslabones de acero inoxidable de 9 mm unidos entre sí. Cada eslabón se abre y se cierra, así que podés reemplazar cualquiera por un charm con el diseño que más te guste.</p>
+          <p>Combiná charms de colores, letras, animales o fechas especiales en silver o gold. Todos nuestros charms son compatibles con las pulseras italianas estándar.</p>
+          <p>¿Es tu primera pulsera? Elegí una base, sumá tus charms y ajustá el largo agregando o quitando eslabones.</p>
+        </div>
+        <div class="how-photos">
+          ${pic("charm-reloj.jpg", "Charm reloj sobre eslabón")}
+          ${pic("charm-corona-navidad.jpg", "Charm corona navideña")}
+          ${pic("charm-rosa-colgante.jpg", "Charm colgante rosa")}
+        </div>
+      </section>
+
+      <section class="build">
+        <div class="steps">
+          <h2 class="serif-title">Así se arma tu pulsera</h2>
+          <div class="steps-row">
+            <div class="step"><div class="arch">${pic("pulsera-plateada.jpg", "")}</div><h3>Elegí la base</h3><p>Silver o gold.</p></div>
+            <div class="step"><div class="arch">${pic("charm-doble-cristales.jpg", "")}</div><h3>Sumá tus charms</h3><p>Flores, letras, animales y más.</p></div>
+            <div class="step"><div class="arch">${pic("charm-rosa-colgante.jpg", "")}</div><h3>Combiná y usala</h3><p>Cambiala cuando quieras.</p></div>
+          </div>
+          <a class="btn-rect" href="#/arma">Armá tu pulsera</a>
+        </div>
+        <div class="build-preview" id="home-builder"></div>
+      </section>
+
+      <section class="collections">
+        <h2 class="serif-title">Productos y colecciones</h2>
+        <div class="coll-row">
+          <a class="coll" href="#/c/sets">${pic("set-musica.jpg", "Set de charms")}<span class="btn-rect">Sets</span></a>
+          <a class="coll" href="#/c/herramientas">${pic("herramienta.jpg", "Herramienta para abrir eslabones")}<span class="btn-rect">Herramientas</span></a>
+        </div>
+      </section>`;
+
+    // Sample bracelet on the home page: a few real charms in the middle.
+    const demo = Object.fromEntries(PRODUCTS.filter((p) => p.face && p.variants[0].color === "plata").slice(0, 4)
+      .map((p, k) => [7 + k, { pid: p.id, img: photoOf(p, "plata"), face: p.face, color: "plata", name: p.name }]));
+    Builder.mount($("#home-builder"), { compact: true, slots: demo, metals: BASE.variants.map((v) => v.color), onLinkClick: () => (location.hash = "#/arma") });
+  }
+
+  // ---------- bracelet builder page ----------
+  const BUILDS_KEY = "amalfi-mock-builds";
+  let builds = (() => { try { return JSON.parse(localStorage.getItem(BUILDS_KEY)) || []; } catch { return []; } })();
+  const saveBuilds = () => localStorage.setItem(BUILDS_KEY, JSON.stringify(builds));
+  const BASE_COLOR = { plata: "silver", oro: "gold" };
+  const BASE = PRODUCTS.find((p) => p.shape === "bracelet");
+  // Charms that can go on the 3D bracelet: links with a straight-on photo (a crop of the link front).
+  const PICKABLE = PRODUCTS.filter((p) => p.shape === "link" && p.face);
+  let pickCat = "";
+
+  function viewBuilder() {
+    $("#view").innerHTML = `
+      <h1 class="page-title">Armá tu pulsera</h1>
+      <p class="page-sub">Elegí la base, tocá un charm para sumarlo · tocá un eslabón libre para elegir dónde va · tocá un charm de la pulsera para verlo de cerca o quitarlo</p>
+      <div class="arma">
+        <div class="arma-left">
+          <div id="arma-builder"></div>
+          <div class="arma-sum" id="arma-sum"></div>
+        </div>
+        <div class="arma-right">
+          <div class="chips" id="pick-chips"></div>
+          <div class="pick-grid" id="pick-grid"></div>
+        </div>
+      </div>`;
+
+    const used = (p, color) => bld.slots.filter((s) => s && s.pid === p.id && s.color === color).length;
+    const avail = (p, color) => left(p, color) - used(p, color);
+
+    function renderSum() {
+      const charms = bld.slots.filter(Boolean);
+      const sum = BASE.price + charms.reduce((t, s) => t + byId.get(s.pid).price, 0);
+      $("#arma-sum").innerHTML = `
+        <div class="sum-line"><span>Base ${BASE_COLOR[bld.metal]} · ${bld.links} eslabones</span><span>${fmt(BASE.price)}</span></div>
+        <div class="sum-line"><span>${charms.length} ${charms.length === 1 ? "charm" : "charms"}</span><span>${fmt(sum - BASE.price)}</span></div>
+        <div class="sum-line total"><span>Total</span><span>${fmt(sum)}</span></div>
+        <button class="btn-add" id="arma-add" ${left(BASE, bld.metal) <= 0 ? "disabled" : ""}>${left(BASE, bld.metal) <= 0 ? "Base agotada en este color" : "Añadir al carrito"}</button>`;
+      $("#arma-add").onclick = addBuild;
+    }
+
+    function renderPicker() {
+      const cats = CATEGORIES.filter((c) => PICKABLE.some((p) => p.category === c.slug));
+      $("#pick-chips").innerHTML = [`<button class="chip ${pickCat ? "" : "on"}" data-cat="">Todos</button>`,
+        ...cats.map((c) => `<button class="chip ${pickCat === c.slug ? "on" : ""}" data-cat="${c.slug}">${esc(c.name)}</button>`)].join("");
+      $("#pick-grid").innerHTML = PICKABLE.filter((p) => !pickCat || p.category === pickCat).map((p) => {
+        const color = sel(p), n = avail(p, color);
+        return `<div class="pick" data-pid="${p.id}">
+          <button class="pick-img" data-pick="${p.id}" ${n <= 0 ? "disabled" : ""} aria-label="Sumar ${esc(p.name)}">${pimg(p, color)}<span class="pick-plus">+</span></button>
+          <div class="pick-name">${esc(p.name.replace(/^Charm /, ""))}</div>
+          <div class="pick-price">${fmt(p.price)}</div>
+          <div class="swatches">${swatches(p, color)}</div>
+          <div class="pick-left ${n <= 3 ? "low" : ""}">${n <= 0 ? "sin unidades" : `quedan ${n}`}</div>
+        </div>`;
+      }).join("");
+    }
+
+    let ready = false;
+    const bld = Builder.mount($("#arma-builder"), {
+      metals: BASE.variants.map((v) => v.color),
+      onChange: () => { if (ready) { renderSum(); renderPicker(); } },
+      onLinkClick: (i, api) => {
+        if (api.slots[i]) { const s = api.slots[i]; api.setSlot(i, null); toast(`Quitado: ${s.name}`); }
+        else api.setTarget(i);
+      },
+    });
+    ready = true;
+    renderSum(); renderPicker();
+    afterSwatch = () => renderPicker();
+
+    $("#pick-chips").onclick = (e) => { const c = e.target.closest(".chip"); if (c) { pickCat = c.dataset.cat; renderPicker(); } };
+    $("#pick-grid").onclick = (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (!b) return;
+      const p = byId.get(b.dataset.pick), color = sel(p);
+      if (avail(p, color) <= 0) return toast("No quedan más unidades de este color");
+      const i = bld.nextFree();
+      if (i < 0) return toast("Tu pulsera ya está completa");
+      bld.setSlot(i, { pid: p.id, img: photoOf(p, color), face: p.face, color, name: p.name.replace(/^Charm /, "") });
+    };
+
+    function addBuild() {
+      if (left(BASE, bld.metal) <= 0) return toast("La base no tiene unidades en este color");
+      const charms = bld.slots.filter(Boolean);
+      const k = `${BASE.id}|${bld.metal}`;
+      cart[k] = (cart[k] || 0) + 1;
+      charms.forEach((s) => { const ck = `${s.pid}|${s.color}`; cart[ck] = (cart[ck] || 0) + 1; });
+      const order = bld.slots.map((s, i) => s && `#${i + 1} ${s.name} (${COLORS[s.color]})`).filter(Boolean);
+      builds.push(`base ${BASE_COLOR[bld.metal]}, ${bld.links} eslabones${order.length ? `; charms de izquierda a derecha: ${order.join(", ")}` : ""}`);
+      save(); saveBuilds(); renderCartCount(true); renderCart();
+      bld.clear();
+      toast("Pulsera añadida al carrito");
+    }
+  }
 
   function route() {
     const h = location.hash.replace(/^#\/?/, "");
     const [kind, arg] = h.split("/");
     document.querySelectorAll(".nav > a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#/${h}` || (h === "" && a.getAttribute("href") === "#/")));
     const q = $("#search-input").value.trim().toLowerCase();
+    afterSwatch = null;
 
     if (q) {
       renderCats(null);
@@ -139,20 +337,26 @@
       $("#view").innerHTML = `<h1 class="page-title">Contacto</h1><div class="text-page"><p>Escríbenos por WhatsApp y te respondemos lo antes posible.</p><p><a class="btn-add" style="display:inline-block;width:auto;padding:13px 28px" href="https://wa.me/${STORE.whatsapp}" target="_blank" rel="noopener">Escribir por WhatsApp</a></p></div>`;
       return;
     }
+    if (kind === "charms") {
+      renderCats(null);
+      return viewGrid("Todos los charms", "Charms italianos de acero inoxidable · Armá tu pulsera", PRODUCTS);
+    }
+    if (kind === "arma") { renderCats(null); return viewBuilder(); }
     renderCats(null);
-    viewGrid("Todos los charms", "Charms italianos de acero inoxidable · Arma tu pulsera", PRODUCTS);
+    viewHome();
   }
   window.addEventListener("hashchange", () => { $("#search-input").value = ""; route(); window.scrollTo({ top: 0 }); });
 
   // ---------- events (delegated) ----------
   document.addEventListener("click", (e) => {
-    const sw = e.target.closest(".swatch");
+    const sw = e.target.closest(".swatch[data-pid]");
     if (sw) {
       const p = byId.get(sw.dataset.pid);
       selected[p.id] = sw.dataset.color;
       flashPid = p.id;
       refreshStock(p);
       flashPid = null;
+      if (afterSwatch) afterSwatch(p);
       return;
     }
     const addBtn = e.target.closest("[data-add]");
@@ -179,7 +383,7 @@
     modalQty = Math.min(modalQty, max);
     $("#modal-card").innerHTML = `
       <button class="icon-btn modal-close" data-close aria-label="Cerrar">✕</button>
-      <div class="modal-img">${Charms.svg(p.design, color, p.shape)}</div>
+      <div class="modal-img">${pimg(p, color, true)}</div>
       <div class="modal-info">
         <span class="modal-cat">${esc(catBySlug.get(p.category).name)}</span>
         <h2>${esc(p.name)}</h2>
@@ -215,11 +419,11 @@
     $("#cart-total").textContent = fmt(total());
     $("#checkout").disabled = ls.length === 0;
     if (!ls.length) { $("#cart-items").innerHTML = `<p class="empty">Tu carrito está vacío.</p>`; return; }
-    $("#cart-items").innerHTML = ls.map(([k, q]) => {
+    $("#cart-items").innerHTML = (builds.length ? `<p class="promo">Incluye ${builds.length === 1 ? "1 pulsera armada" : `${builds.length} pulseras armadas`}: el orden de los charms va en tu mensaje.</p>` : "") + ls.map(([k, q]) => {
       const [id, color] = k.split("|");
       const p = byId.get(id);
       return `<div class="line">
-        <div class="line-img">${Charms.svg(p.design, color, p.shape)}</div>
+        <div class="line-img">${pimg(p, color)}</div>
         <div><div class="line-name">${esc(p.name)}</div><div class="line-sub">${COLORS[color]} · ${fmt(p.price)}</div>
           <button class="line-remove" data-key="${k}" data-rm>Quitar</button></div>
         <div class="qty"><button data-key="${k}" data-d="-1">−</button><span>${q}</span><button data-key="${k}" data-d="1">+</button></div>
@@ -247,7 +451,6 @@
     const ls = lines();
     if (!ls.length) return;
     const name = $("#cust-name").value.trim();
-    const notes = $("#cust-notes").value.trim();
     const msg = [
       `¡Hola ${STORE.name}! Quiero hacer este pedido:`, "",
       ...ls.map(([k, q]) => {
@@ -255,9 +458,9 @@
         const p = byId.get(id);
         return `• ${q} × ${p.name} (${COLORS[color]}) — ${fmt(p.price * q)}`;
       }),
+      ...(builds.length ? ["", ...builds.map((b, i) => `Pulsera armada ${i + 1}: ${b}`)] : []),
       "", `Total: ${fmt(total())}`,
       ...(name ? [`Nombre: ${name}`] : []),
-      ...(notes ? [`Notas: ${notes}`] : []),
     ].join("\n");
     window.open(`https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
   };
