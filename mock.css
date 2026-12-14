@@ -96,6 +96,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .main { max-width: 1240px; margin: 0 auto; padding: 18px 24px 70px; min-height: 50vh; }
 .page-title { text-align: center; font-family: var(--serif); font-weight: 500; font-size: 38px; margin: 16px 0 4px; }
 .page-sub { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 26px; letter-spacing: .04em; }
+.scene-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 35; }
 .burst-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 18px; letter-spacing: .04em; }
 .toolbar select { border: 1px solid var(--line); padding: 6px 10px; font-size: 12px; background: #fff; }

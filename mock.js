@@ -62,6 +62,8 @@
     strip.innerHTML = CATEGORIES.filter((c) => !c.hidden).map((c) => catCircle(c, c.slug === activeSlug)).join("");
     strip.scrollTo({ left: keep, behavior: "instant" });
     const act = $(".cat.active", strip);
+    // The category's corner scene (stops by itself on pages that are not a category).
+    if (window.Themes) Themes.scene(activeSlug, { circle: () => $(`#cats a[href="#/c/${activeSlug}"] .cat-img`) });
     const smooth = slideNext; slideNext = false;
     const pend = pendingBurst; pendingBurst = null;
     if (act) requestAnimationFrame(() => {
@@ -218,7 +220,7 @@
     // Sample bracelet on the home page: a few real charms in the middle.
     const demo = Object.fromEntries(PRODUCTS.filter((p) => p.face && p.variants[0].color === "plata").slice(0, 4)
       .map((p, k) => [7 + k, { pid: p.id, img: photoOf(p, "plata"), face: p.face, color: "plata", name: p.name }]));
-    Builder.mount($("#home-builder"), { compact: true, slots: demo, metals: BASE.variants.map((v) => v.color), onLinkClick: () => (location.hash = "#/arma") });
+    Builder.mount($("#home-builder"), { compact: true, slots: demo, metals: METALS, onLinkClick: () => (location.hash = "#/arma") });
   }
 
   // ---------- bracelet builder page ----------
@@ -226,7 +228,9 @@
   let builds = (() => { try { return JSON.parse(localStorage.getItem(BUILDS_KEY)) || []; } catch { return []; } })();
   const saveBuilds = () => localStorage.setItem(BUILDS_KEY, JSON.stringify(builds));
   const BASE_COLOR = { plata: "silver", oro: "gold" };
-  const BASE = PRODUCTS.find((p) => p.shape === "bracelet");
+  // One bracelet base product per metal (Silver and Gold are sold separately).
+  const BASES = Object.fromEntries(PRODUCTS.filter((p) => p.shape === "bracelet").map((p) => [p.variants[0].color, p]));
+  const METALS = Object.keys(BASES);
   // Charms that can go on the 3D bracelet: links with a straight-on photo (a crop of the link front).
   const PICKABLE = PRODUCTS.filter((p) => p.shape === "link" && p.face);
   let pickCat = "";
@@ -250,7 +254,7 @@
     const avail = (p, color) => left(p, color) - used(p, color);
 
     function renderSum() {
-      const charms = bld.slots.filter(Boolean);
+      const charms = bld.slots.filter(Boolean), BASE = BASES[bld.metal];
       const sum = BASE.price + charms.reduce((t, s) => t + byId.get(s.pid).price, 0);
       $("#arma-sum").innerHTML = `
         <div class="sum-line"><span>Base ${BASE_COLOR[bld.metal]} · ${bld.links} eslabones</span><span>${fmt(BASE.price)}</span></div>
@@ -278,7 +282,7 @@
 
     let ready = false;
     const bld = Builder.mount($("#arma-builder"), {
-      metals: BASE.variants.map((v) => v.color),
+      metals: METALS,
       onChange: () => { if (ready) { renderSum(); renderPicker(); } },
       onLinkClick: (i, api) => {
         if (api.slots[i]) { const s = api.slots[i]; api.setSlot(i, null); toast(`Quitado: ${s.name}`); }
@@ -301,6 +305,7 @@
     };
 
     function addBuild() {
+      const BASE = BASES[bld.metal];
       if (left(BASE, bld.metal) <= 0) return toast("La base no tiene unidades en este color");
       const charms = bld.slots.filter(Boolean);
       const k = `${BASE.id}|${bld.metal}`;

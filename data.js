@@ -11,19 +11,19 @@ window.COLORS = { plata: "Silver", oro: "Gold" };
 
 window.CATEGORIES = [
   {
-    "slug": "navidad",
-    "name": "Navidad",
-    "image": "img/p/charm-corona-navidena.jpg"
+    "slug": "pulseras",
+    "name": "Pulseras",
+    "image": "img/p/cat-pulseras.jpg"
   },
   {
-    "slug": "plata",
-    "name": "Plata",
-    "image": "img/p/charm-lazo-de-cristal-rosa.jpg"
+    "slug": "dobles",
+    "name": "Dobles",
+    "image": "img/p/charm-doble-estrellas-de-cristal.jpg"
   },
   {
-    "slug": "oro",
-    "name": "Oro",
-    "image": "img/p/charm-mariposa-y-corazones-de-cristal.jpg"
+    "slug": "charms-colgantes",
+    "name": "Colgantes",
+    "image": "img/p/charm-colgante-corazon-de-cristal-celeste.jpg"
   },
   {
     "slug": "animales",
@@ -36,29 +36,9 @@ window.CATEGORIES = [
     "image": "img/p/charm-lirios-del-valle.jpg"
   },
   {
-    "slug": "charms-colgantes",
-    "name": "Colgantes",
-    "image": "img/p/charm-colgante-corazon-de-cristal-celeste.jpg"
-  },
-  {
-    "slug": "deportes",
-    "name": "Deportes",
-    "image": "img/p/charm-colgante-camiseta-y-pelota-de-futbol.jpg"
-  },
-  {
-    "slug": "dobles",
-    "name": "Dobles",
-    "image": "img/p/charm-doble-estrellas-de-cristal.jpg"
-  },
-  {
-    "slug": "halloween",
-    "name": "Halloween",
-    "image": "img/p/charm-colgante-sombrero-de-bruja.jpg"
-  },
-  {
-    "slug": "circo",
-    "name": "Circo",
-    "image": "img/p/charm-carpa-de-circo.jpg"
+    "slug": "flores",
+    "name": "Flores",
+    "image": "img/p/charm-colgante-flor-rosa.jpg"
   },
   {
     "slug": "playa",
@@ -66,9 +46,9 @@ window.CATEGORIES = [
     "image": "img/p/charm-estrella-de-mar-rosa.jpg"
   },
   {
-    "slug": "pulseras",
-    "name": "Pulseras",
-    "image": "img/p/cat-pulseras.jpg"
+    "slug": "deportes",
+    "name": "Deportes",
+    "image": "img/p/charm-colgante-camiseta-y-pelota-de-futbol.jpg"
   },
   {
     "slug": "musica",
@@ -76,14 +56,24 @@ window.CATEGORIES = [
     "image": "img/p/charm-colgante-teclado-y-guitarra.jpg"
   },
   {
-    "slug": "flores",
-    "name": "Flores",
-    "image": "img/p/charm-colgante-flor-rosa.jpg"
-  },
-  {
     "slug": "gotico",
     "name": "Gótico",
     "image": "img/p/charm-colgante-arana-roja.jpg"
+  },
+  {
+    "slug": "halloween",
+    "name": "Halloween",
+    "image": "img/p/charm-colgante-sombrero-de-bruja.jpg"
+  },
+  {
+    "slug": "navidad",
+    "name": "Navidad",
+    "image": "img/p/charm-corona-navidena.jpg"
+  },
+  {
+    "slug": "circo",
+    "name": "Circo",
+    "image": "img/p/charm-carpa-de-circo.jpg"
   },
   {
     "slug": "sets",
@@ -211,7 +201,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Flor de Cristal Rojo",
-    "category": "plata",
+    "category": null,
     "shape": "link",
     "price": 33000,
     "compareAt": 66000,
@@ -230,7 +220,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Lazo de Cristal Rosa",
-    "category": "plata",
+    "category": null,
     "shape": "link",
     "price": 33000,
     "compareAt": 66000,
@@ -249,7 +239,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Reloj Romano",
-    "category": "plata",
+    "category": null,
     "shape": "link",
     "price": 33000,
     "compareAt": 66000,
@@ -268,7 +258,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Colgante Reloj de Bolsillo",
-    "category": "plata",
+    "category": null,
     "shape": "dangle",
     "price": 35000,
     "compareAt": 70000,
@@ -287,7 +277,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Mariposa y Corazones de Cristal",
-    "category": "oro",
+    "category": null,
     "shape": "link",
     "price": 33000,
     "compareAt": 66000,
@@ -311,7 +301,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Mariposa Azul de Cristal",
-    "category": "oro",
+    "category": null,
     "shape": "link",
     "price": 33000,
     "compareAt": 66000,
@@ -335,7 +325,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Espejo Corazón Durazno",
-    "category": "oro",
+    "category": null,
     "shape": "link",
     "price": 33000,
     "compareAt": 66000,
@@ -354,7 +344,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Espejo Corazón Celeste",
-    "category": "oro",
+    "category": null,
     "shape": "link",
     "price": 33000,
     "compareAt": 66000,
@@ -373,7 +363,7 @@ window.PRODUCTS = [
   },
   {
     "name": "Charm Corazón con Perla",
-    "category": "oro",
+    "category": null,
     "shape": "link",
     "price": 33000,
     "compareAt": 66000,
@@ -1490,24 +1480,19 @@ window.PRODUCTS = [
     "description": "Charm con colgante, de acero inoxidable, compatible con pulseras italianas de 9 mm."
   },
   {
-    "name": "Pulsera Base 18 eslabones",
+    "name": "Pulsera Base Silver 18 eslabones",
     "category": "pulseras",
     "shape": "bracelet",
     "price": 95000,
     "compareAt": 190000,
     "images": {
-      "plata": "img/p/pulsera-base-plata.jpg",
-      "oro": "img/p/pulsera-base-oro.jpg"
+      "plata": "img/p/pulsera-base-plata.jpg"
     },
     "face": null,
     "variants": [
       {
         "color": "plata",
         "units": 10
-      },
-      {
-        "color": "oro",
-        "units": 6
       }
     ],
     "id": "p71",
@@ -1794,5 +1779,24 @@ window.PRODUCTS = [
     ],
     "id": "p85",
     "description": "Herramienta para abrir los eslabones y cambiar tus charms fácilmente."
+  },
+  {
+    "name": "Pulsera Base Gold 18 eslabones",
+    "category": "pulseras",
+    "shape": "bracelet",
+    "price": 95000,
+    "compareAt": 190000,
+    "images": {
+      "oro": "img/p/pulsera-base-oro.jpg"
+    },
+    "face": null,
+    "variants": [
+      {
+        "color": "oro",
+        "units": 6
+      }
+    ],
+    "id": "p86",
+    "description": "Pulsera italiana base de acero inoxidable, 18 eslabones. Sumale tus charms."
   }
 ];
