@@ -644,7 +644,7 @@
   // category strip sliding, the page scrolling up) the whole burst travels with it for a moment.
   const groups = [];
   function burst(slug, x, y, anchor) {
-    if (reduceMotion) return;
+    if (reduceMotion || slug === "charms-colgantes") return; // Colgantes has its chain scene instead
     ensureCanvas();
     if (!anchor) x = Math.min(Math.max(x, Math.min(110, W / 2)), W - Math.min(110, W / 2)); // keep the burst on screen
     const grp = anchor ? { anchor, x, y, age: 0 } : null;
@@ -795,33 +795,55 @@
     g.fillStyle = c; g.beginPath(); g.ellipse(0, -s * 0.55, s * 0.28, s * 0.58, 0, 0, TAU); g.fill();
     g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.ellipse(-s * 0.08, -s * 0.7, s * 0.07, s * 0.25, 0, 0, TAU); g.fill();
   }
-  function lily(g, s, c, streak, b) { // trumpet lily seen from the side: wide petals that open and curl outward
-    s *= 1.4; const angs = [-0.85, -0.42, 0, 0.42, 0.85], open = lerp(0.2, 1, b);
-    const petal = (a, shade) => {
-      g.save(); g.rotate(a * open);
-      const curl = b * 0.3 * Math.sign(a || 1) * (Math.abs(a) > 0.3 ? 1 : 0.3);
-      g.fillStyle = shade ? "rgba(0,0,0,.08)" : c;
-      g.beginPath(); g.moveTo(-s * 0.08, 0);
-      g.bezierCurveTo(-s * 0.5, -s * 0.35, -s * 0.34 + curl * s, -s * 0.85, curl * s * 0.9, -s * 1.05);
-      g.bezierCurveTo(s * 0.34 + curl * s, -s * 0.85, s * 0.5, -s * 0.35, s * 0.08, 0); g.closePath(); g.fill();
-      if (!shade) { g.strokeStyle = "rgba(150,90,90,.35)"; g.lineWidth = 1; g.stroke(); }
-      if (!shade) { g.strokeStyle = streak; g.lineWidth = Math.max(1, s * 0.07); g.beginPath(); g.moveTo(0, -s * 0.08); g.quadraticCurveTo(curl * s * 0.2, -s * 0.5, curl * s * 0.6, -s * 0.8); g.stroke(); }
+  function lily(g, s, c, streak, b, spot) { // open Lilium seen from the front: six pointed petals, spots, long stamens
+    const L = s * 1.55;
+    if (b < 0.3) { // closed bud
+      const bl = L * lerp(0.55, 0.9, b / 0.3);
+      g.fillStyle = "#cfe3b0"; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-s * 0.32, -bl * 0.35, -s * 0.18, -bl * 0.9, 0, -bl); g.bezierCurveTo(s * 0.18, -bl * 0.9, s * 0.32, -bl * 0.35, 0, 0); g.fill();
+      g.fillStyle = c; g.globalAlpha *= b / 0.3; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = "rgba(90,130,60,.5)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -bl * 0.1); g.lineTo(0, -bl * 0.95); g.stroke();
+      return;
+    }
+    const o = ease((b - 0.3) / 0.7);
+    g.save(); g.translate(0, -s * 0.5); g.scale(1, 0.86); // tipped slightly toward the viewer
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, L);
+    grad.addColorStop(0, streak); grad.addColorStop(0.45, streak); grad.addColorStop(0.8, c); grad.addColorStop(1, c);
+    const petal = (a, w, back) => {
+      g.save(); g.rotate(a * o + (1 - o) * a * 0.15); const l = L * lerp(0.6, 1, o);
+      g.fillStyle = back ? "rgba(0,0,0,.06)" : grad;
+      g.beginPath(); g.moveTo(0, 0);
+      g.bezierCurveTo(-l * w, -l * 0.25, -l * w * 0.9, -l * 0.7, -l * 0.04, -l * 0.97);
+      g.quadraticCurveTo(0, -l * 1.05, l * 0.06, -l * 0.96); // pointed, slightly curled tip
+      g.bezierCurveTo(l * w * 0.9, -l * 0.7, l * w, -l * 0.25, 0, 0); g.fill();
+      if (back) { g.restore(); return; }
+      g.strokeStyle = "rgba(120,60,70,.22)"; g.lineWidth = 0.8; g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = Math.max(0.8, l * 0.035); // midrib
+      g.beginPath(); g.moveTo(0, -l * 0.12); g.quadraticCurveTo(l * 0.03, -l * 0.5, 0, -l * 0.9); g.stroke();
+      g.fillStyle = spot; // freckles on the lower half
+      [[-0.07, 0.22], [0.08, 0.28], [-0.05, 0.36], [0.06, 0.42], [-0.09, 0.48], [0.03, 0.33]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x * l, -y * l, l * 0.022, l * 0.032, 0, 0, TAU); g.fill(); });
       g.restore();
     };
-    [angs[1], angs[3]].forEach((a) => { petal(a, false); petal(a, true); }); // back petals, a bit darker
-    [angs[0], angs[2], angs[4]].forEach((a) => petal(a, false));
-    if (b > 0.55) { // stamens
-      g.strokeStyle = "#8aa848"; g.lineWidth = 1;
-      [-0.35, -0.12, 0.12, 0.35].forEach((a) => { const x = Math.sin(a) * s * 0.8, y = -Math.cos(a) * s * 0.8; g.beginPath(); g.moveTo(0, -s * 0.1); g.lineTo(x, y); g.stroke(); g.fillStyle = "#c8572a"; g.beginPath(); g.ellipse(x, y, s * 0.05, s * 0.1, a, 0, TAU); g.fill(); });
+    for (let i = 0; i < 3; i++) petal((i * TAU) / 3, 0.3, false); // outer petals
+    for (let i = 0; i < 3; i++) petal((i * TAU) / 3 + Math.PI / 3, 0.36, true);
+    for (let i = 0; i < 3; i++) petal((i * TAU) / 3 + Math.PI / 3, 0.36, false); // inner, wider petals
+    g.fillStyle = "#c9dc7a"; star(g, L * 0.16, 6, 0.5); // green throat
+    if (o > 0.4) { // six stamens and the pistil
+      const so = (o - 0.4) / 0.6;
+      g.strokeStyle = "#d9e6a8"; g.lineWidth = Math.max(0.8, L * 0.025);
+      for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.32, r = L * 0.62 * so, x = Math.cos(a) * r, y = Math.sin(a) * r * 0.8;
+        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(x * 0.5, y * 0.4, x, y); g.stroke();
+        g.fillStyle = "#9a4a1e"; g.beginPath(); g.ellipse(x, y, L * 0.07, L * 0.025, a + Math.PI / 2, 0, TAU); g.fill(); }
+      g.strokeStyle = "#b9d27a"; g.lineWidth = Math.max(1, L * 0.03); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L * 0.72 * so); g.stroke();
+      g.fillStyle = "#7fa63e"; g.beginPath(); g.arc(0, -L * 0.72 * so, L * 0.05, 0, TAU); g.fill();
     }
-    g.fillStyle = "#5e9c45"; g.beginPath(); g.ellipse(0, s * 0.02, s * 0.12, s * 0.16, 0, 0, TAU); g.fill();
+    g.restore();
   }
   function sceneFlores() {
     const plants = [ // x offset, stem height, flower, colour, delay
       { x: -78, h: 54, f: "tulip", c: "#e8506a", d: 0.1, lean: -0.12 },
-      { x: -52, h: 74, f: "lily", c: "#fff4f6", s2: "#f39ab8", d: 0.35, lean: -0.04 },
+      { x: -52, h: 74, f: "lily", c: "#fff6f8", s2: "#e8679a", sp: "#a8285c", d: 0.35, lean: -0.04 },
       { x: -30, h: 60, f: "tulip", c: "#f6c445", d: 0.6, lean: 0.06 },
-      { x: -10, h: 82, f: "lily", c: "#ffb36b", s2: "#e8792b", d: 0.85, lean: 0.1 },
+      { x: -10, h: 82, f: "lily", c: "#ffbe72", s2: "#f08a2c", sp: "#6e2a10", d: 0.85, lean: 0.1 },
       { x: 10, h: 50, f: "tulip", c: "#c98fd6", d: 1.1, lean: 0.16 },
     ];
     return {
@@ -841,7 +863,7 @@
           [[-1, 0.35], [1, 0.55]].forEach(([d, at]) => { g.save(); g.translate(0, -h * at); g.rotate(d * (0.3 + 0.6 * grow)); g.beginPath(); g.ellipse(d * 7 * k, -6 * k, 3.4 * k, 11 * k * grow, 0, 0, TAU); g.fill(); g.restore(); });
           g.translate(0, -h);
           const s = 13 * k * Math.max(0.35, grow);
-          if (pl.f === "tulip") tulip(g, s, pl.c, bloom); else lily(g, s, pl.c, pl.s2, bloom);
+          if (pl.f === "tulip") tulip(g, s, pl.c, bloom); else lily(g, s, pl.c, pl.s2, bloom, pl.sp);
           g.restore();
         });
       },
@@ -964,12 +986,12 @@
   function sceneAnimales() {
     return {
       draw(g, st, E) {
-        const k = E.k, s = 33 * k, up = (d) => (1 - easeBack(clamp01((E.t - d) / 0.5))) * 70 * k;
+        const k = E.k, s = 42 * k, up = (d) => (1 - easeBack(clamp01((E.t - d) / 0.5))) * 70 * k;
         g.fillStyle = "rgba(0,0,0,.12)";
-        g.beginPath(); g.ellipse(46 * k, E.H - 6 * k, s * 0.75, s * 0.1, 0, 0, TAU); g.fill();
-        g.beginPath(); g.ellipse(E.W - 46 * k, E.H - 6 * k, s * 0.6, s * 0.1, 0, 0, TAU); g.fill();
-        g.save(); g.translate(46 * k, E.H - s * 0.9 - 6 * k + up(0.2)); puppy(g, s, E.t); g.restore();
-        g.save(); g.translate(E.W - 46 * k, E.H - s * 0.88 - 6 * k + up(0.45)); kitten(g, s, E.t); g.restore();
+        g.beginPath(); g.ellipse(58 * k, E.H - 6 * k, s * 0.75, s * 0.1, 0, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(E.W - 58 * k, E.H - 6 * k, s * 0.6, s * 0.1, 0, 0, TAU); g.fill();
+        g.save(); g.translate(58 * k, E.H - s * 0.9 - 6 * k + up(0.2)); puppy(g, s, E.t); g.restore();
+        g.save(); g.translate(E.W - 58 * k, E.H - s * 0.88 - 6 * k + up(0.45)); kitten(g, s, E.t); g.restore();
       },
     };
   }
@@ -1169,42 +1191,90 @@
 
   // --- Deportes: a ball bouncing in the corner; every 2 bounces it changes sport, and in the air before
   //     the last bounce of the round it turns into a waving checkered flag for a moment ---
+  function f1car(g, s, t) { // side view facing +x, wheels touching y = 0
+    const wr = s * 0.36, spin = t * 40;
+    g.save(); g.translate(0, -wr);
+    g.fillStyle = "#1c1c1e"; // rear wing
+    g.fillRect(-s * 1.62, -s * 0.78, s * 0.42, s * 0.12); g.fillRect(-s * 1.48, -s * 0.7, s * 0.08, s * 0.55);
+    g.fillStyle = "#d7262e"; // body
+    g.beginPath(); g.moveTo(-s * 1.55, s * 0.12); g.lineTo(-s * 1.5, -s * 0.28); g.lineTo(-s * 0.55, -s * 0.36);
+    g.quadraticCurveTo(-s * 0.2, -s * 0.62, s * 0.25, -s * 0.36); g.lineTo(s * 1.75, -s * 0.06); g.lineTo(s * 1.8, s * 0.1); g.closePath(); g.fill();
+    g.fillStyle = "#ffffff"; g.fillRect(-s * 0.9, -s * 0.18, s * 0.9, s * 0.07); // stripe
+    g.fillStyle = "#1c1c1e"; g.fillRect(s * 1.45, s * 0.04, s * 0.5, s * 0.1); // front wing
+    g.fillStyle = "#f2c14e"; g.beginPath(); g.arc(-s * 0.18, -s * 0.5, s * 0.16, Math.PI, 0); g.fill(); // helmet
+    g.strokeStyle = "#1c1c1e"; g.lineWidth = Math.max(1, s * 0.05); g.beginPath(); g.moveTo(-s * 0.48, -s * 0.42); g.quadraticCurveTo(-s * 0.15, -s * 0.78, s * 0.2, -s * 0.38); g.stroke(); // halo
+    [-s * 1.05, s * 1.1].forEach((wx) => { // wheels
+      g.fillStyle = "#1c1c1e"; g.beginPath(); g.arc(wx, s * 0.0 + wr - wr, wr, 0, TAU); g.fill();
+      g.fillStyle = "#9aa3ad"; g.beginPath(); g.arc(wx, 0, wr * 0.45, 0, TAU); g.fill();
+      g.strokeStyle = "#1c1c1e"; g.lineWidth = 1; for (let i = 0; i < 3; i++) { const a = spin + (i * TAU) / 3; g.beginPath(); g.moveTo(wx, 0); g.lineTo(wx + Math.cos(a) * wr * 0.45, Math.sin(a) * wr * 0.45); g.stroke(); }
+    });
+    g.restore();
+  }
   function sceneDeportes() {
-    const sports = [soccer, basketball, tennis];
+    const sports = [soccer, basketball, tennis], period = 0.85, ballTime = sports.length * 2 * period, motor = 2.8, cycle = ballTime + motor;
     return {
       draw(g, st, E) {
-        const k = E.k, x = E.W - 52 * k, ground = E.H - 10 * k, period = 0.85, hMax = 78 * k;
-        const n = Math.floor(E.t / period), p = (E.t % period) / period;
-        const idx = Math.floor(n / 2) % 3, second = n % 2 === 1; // 2 bounces per sport
-        // on the second bounce of each sport the ball turns into the flag at the top, then comes down as the next ball
-        const flag = second ? clamp01(Math.min((p - 0.22) / 0.08, (0.78 - p) / 0.08)) : 0;
-        const b = second && p > 0.5 ? sports[(idx + 1) % 3] : sports[idx], bs = (b === tennis ? 10 : 14) * k;
-        const hgt = 4 * p * (1 - p) * hMax, squash = p < 0.08 ? 1 - (0.08 - p) * 3 : p > 0.92 ? 1 - (p - 0.92) * 3 : 1;
-        g.fillStyle = "rgba(0,0,0,.14)"; g.beginPath(); g.ellipse(x, ground + 2, bs * (1.1 - (hgt / hMax) * 0.5), bs * 0.16, 0, 0, TAU); g.fill();
-        g.save(); g.translate(x, ground - bs - hgt);
-        if (flag > 0) { g.save(); g.scale(flag, flag); g.rotate(Math.sin(E.t * 7) * 0.12); checkeredFlag(g, 20 * k, E.t); g.restore(); }
-        if (flag < 1) { g.scale((1 - flag) / squash, (1 - flag) * squash); g.translate(0, (1 - squash) * bs); g.rotate(E.t * 5); b(g, bs); }
-        g.restore();
+        const k = E.k, x = E.W - 56 * k, ground = E.H - 10 * k, hMax = 78 * k;
+        const ct = E.t % cycle;
+        if (ct < ballTime) { // ball sports: two bounces each
+          const n = Math.floor(ct / period), p = (ct % period) / period, b = sports[Math.floor(n / 2)], bs = (b === tennis ? 10 : 14) * k;
+          const hgt = 4 * p * (1 - p) * hMax, squash = p < 0.08 ? 1 - (0.08 - p) * 3 : p > 0.92 ? 1 - (p - 0.92) * 3 : 1;
+          g.fillStyle = "rgba(0,0,0,.14)"; g.beginPath(); g.ellipse(x, ground + 2, bs * (1.1 - (hgt / hMax) * 0.5), bs * 0.16, 0, 0, TAU); g.fill();
+          g.save(); g.translate(x, ground - bs - hgt); g.scale(1 / squash, squash); g.translate(0, (1 - squash) * bs); g.rotate(E.t * 5); b(g, bs); g.restore();
+          return;
+        }
+        // motorsport: a waving checkered flag, and an F1 car races across the bottom under it
+        const mt = ct - ballTime, show = Math.min(easeBack(mt / 0.35), clamp01((motor - mt) / 0.3));
+        g.save(); g.translate(x - 4 * k, ground - 58 * k); g.scale(show, show); g.rotate(Math.sin(E.t * 6) * 0.14 - 0.05);
+        checkeredFlag(g, 24 * k, E.t); g.restore();
+        const cs = 17 * k, cx = E.W + 60 * k - Math.max(0, mt - 0.45) * 900 * k;
+        if (cx > -80 * k && cx < E.W + 70 * k) {
+          g.strokeStyle = "rgba(120,120,130,.45)"; g.lineWidth = 1.5; g.lineCap = "round"; // speed lines
+          for (let i = 0; i < 3; i++) { const y = ground - cs * (0.3 + i * 0.22); g.beginPath(); g.moveTo(cx + cs * 2.1, y); g.lineTo(cx + cs * (3 + i * 0.6), y); g.stroke(); }
+          g.fillStyle = "rgba(0,0,0,.14)"; g.beginPath(); g.ellipse(cx, ground + 1, cs * 1.8, cs * 0.12, 0, 0, TAU); g.fill();
+          g.save(); g.translate(cx, ground); g.scale(-1, 1); f1car(g, cs, E.t); g.restore();
+        }
       },
     };
   }
 
   // --- Circo: a little stage with a red curtain in the corner; a clown pops out, waves and goes back in ---
+  function clownRider(g, s, ws, t, spin) { // unicycle wheel touching y = 0; clown on the seat holding balloons
+    g.save(); g.translate(0, -ws * 1.1); unicycle(g, ws, spin); g.restore();
+    const seat = -ws * 1.1 - ws * 0.82, cy = seat - s * 2.22; // clown origin so the body sits on the seat
+    const px = Math.cos(spin) * ws * 0.25, py = Math.sin(spin) * ws * 0.25, wc = -ws * 0.55;
+    g.strokeStyle = "#3a86ff"; g.lineWidth = s * 0.26; g.lineCap = "round"; // legs to the pedals
+    [[-1, px, py], [1, -px, -py]].forEach(([d, x, y]) => { g.beginPath(); g.moveTo(d * s * 0.28, seat - s * 0.1); g.lineTo(x, wc + y); g.stroke();
+      g.fillStyle = "#e63946"; g.beginPath(); g.ellipse(x + s * 0.12, wc + y + s * 0.05, s * 0.24, s * 0.12, 0, 0, TAU); g.fill(); });
+    g.save(); g.translate(0, cy); clown(g, s, t, false);
+    // arm up holding the balloon strings
+    const hx = -s * 0.95, hy = s * 0.1;
+    g.strokeStyle = "#3a86ff"; g.lineWidth = s * 0.22; g.beginPath(); g.moveTo(-s * 0.6, s * 1.15); g.lineTo(hx, hy + s * 0.2); g.stroke();
+    [["#e63946", -0.9, -2.6], ["#ffd166", -1.9, -2.1], ["#2a9d8f", -0.1, -2.2]].forEach(([c, bx, by], i) => {
+      const bob = Math.sin(t * 2 + i * 1.7) * s * 0.12, X = hx + bx * s, Y = hy + by * s + bob;
+      g.strokeStyle = "rgba(60,60,60,.6)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo((hx + X) / 2 + s * 0.15, (hy + Y) / 2, X, Y + s * 0.62); g.stroke();
+      g.fillStyle = c; g.beginPath(); g.ellipse(X, Y, s * 0.48, s * 0.6, 0, 0, TAU); g.fill();
+      g.beginPath(); g.moveTo(X - s * 0.1, Y + s * 0.68); g.lineTo(X + s * 0.1, Y + s * 0.68); g.lineTo(X, Y + s * 0.56); g.fill();
+      g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.ellipse(X - s * 0.17, Y - s * 0.22, s * 0.1, s * 0.18, -0.4, 0, TAU); g.fill();
+    });
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(hx, hy, s * 0.17, 0, TAU); g.fill();
+    g.restore();
+  }
   function sceneCirco() {
     return {
       draw(g, st, E) {
         const k = E.k, w = 108 * k, h = 92 * k, x0 = E.W - w - 10 * k, y0 = E.H - 4 * k;
-        const c = (E.t + 3.6) % 5.2; // starts closed for a moment
-        const open = c < 0.5 ? ease(c / 0.5) : c < 3.2 ? 1 : c < 3.7 ? 1 - ease((c - 3.2) / 0.5) : 0;
-        const rise = c < 0.5 ? 0 : c < 1 ? easeBack((c - 0.5) / 0.5) : c < 2.6 ? 1 : c < 3.1 ? 1 - ease((c - 2.6) / 0.5) : 0;
-        const appear = ease(E.t / 0.5);
-        g.save(); g.translate(x0, y0 + (1 - appear) * 120 * k);
-        curtainStage(g, w, h, open, (gg) => {
-          if (rise <= 0) return;
-          gg.save(); gg.translate(w / 2, -h * 0.05 + (1 - rise) * h * 0.9 - h * 0.5); gg.rotate(Math.sin(E.t * 3) * 0.08);
-          clown(gg, 15 * k, E.t, c > 1 && c < 2.6); gg.restore();
-        });
-        g.restore();
+        const c = E.t % 7.5; // curtain opens, the clown rides out, wobbles, rides back in, curtain closes
+        const open = c < 0.5 ? ease(c / 0.5) : c < 5.6 ? 1 : c < 6.1 ? 1 - ease((c - 5.6) / 0.5) : 0;
+        const appear = ease(E.t / 0.5), mid = x0 + w / 2, out = x0 - 64 * k;
+        const ride = c < 0.5 ? 0 : c < 1.9 ? ease((c - 0.5) / 1.4) : c < 4 ? 1 : c < 5.4 ? 1 - ease((c - 4) / 1.4) : 0;
+        g.save(); g.translate(x0, y0 + (1 - appear) * 120 * k); curtainStage(g, w, h, open, () => {}); g.restore();
+        if (c > 0.35 && c < 5.75) {
+          const rx = lerp(mid, out, ride), moving = (c > 0.5 && c < 1.9) || (c > 4 && c < 5.4);
+          const ws = 15 * k, spin = (st.spin = (st.spin || 0) + (moving ? (c < 3 ? -1 : 1) * E.dt * 9 : Math.sin(E.t * 3) * E.dt * 2));
+          const rock = moving ? 0 : Math.sin(E.t * 3) * 0.07;
+          g.save(); g.translate(rx, y0); g.rotate(rock); clownRider(g, 11 * k, ws, E.t, spin); g.restore();
+        }
       },
     };
   }
@@ -1445,20 +1515,33 @@
       draw(g, st, E) {
         const k = E.k, c = E.circle();
         if (!c || c.y + c.r < -20 || c.y - c.r > E.H) return;
-        const R = c.r + 3, a0 = 0.65, wrapLen = TAU * R, hang = 32 * k, gap = 5.5 * k;
-        const pIn = ease(clamp01((E.t - 0.15) / 1.6)), pDrop = clamp01((E.t - 1.75) / 0.45);
-        const head = pIn * wrapLen + (pDrop > 0 ? easeBack(pDrop) * hang : 0);
-        const swing = pDrop >= 1 ? Math.sin(E.t * 1.9) * (0.12 + 0.25 * Math.exp(-(E.t - 2.2) * 0.7)) : 0;
-        const ax = c.x + Math.cos(a0) * R, ay = c.y + Math.sin(a0) * R;
-        const at = (u) => { // point and direction along the chain path
-          if (u <= wrapLen) { const a = a0 + u / R; return [c.x + Math.cos(a) * R, c.y + Math.sin(a) * R, a + Math.PI / 2]; }
-          const d = u - wrapLen; return [ax + Math.sin(-swing) * d, ay + Math.cos(swing) * d, Math.PI / 2 - swing];
+        const rx = c.r + 8 * k, ry = rx * 0.34, tilt = -0.26, ct = Math.cos(tilt), sn = Math.sin(tilt);
+        const P = (th) => { const x = rx * Math.cos(th), y = ry * Math.sin(th); return [c.x + x * ct - y * sn, c.y + x * sn + y * ct, Math.sin(th)]; };
+        // ring path sampled by arc length, starting at the lowest front point and going once around
+        const pts = [], N = 160; let len = 0;
+        for (let i = 0; i <= N; i++) { const p = P(Math.PI / 2 + (i / N) * TAU); if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); pts.push([p[0], p[1], p[2], len]); }
+        const hang = 34 * k, gap = 5.5 * k;
+        const pIn = ease(clamp01((E.t - 0.1) / 1.5)), pDrop = clamp01((E.t - 1.6) / 0.45);
+        const head = pIn * len + (pDrop > 0 ? easeBack(pDrop) * hang : 0);
+        const swing = pDrop >= 1 ? Math.sin(E.t * 1.9) * (0.1 + 0.25 * Math.exp(-(E.t - 2) * 0.7)) : 0;
+        const [ax, ay] = pts[0];
+        let j = 0;
+        const at = (u) => {
+          if (u <= len) { while (j < N && pts[j + 1][3] < u) j++; while (j > 0 && pts[j][3] > u) j--;
+            const a = pts[j], b = pts[Math.min(N, j + 1)], f = b[3] > a[3] ? (u - a[3]) / (b[3] - a[3]) : 0;
+            return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), Math.atan2(b[1] - a[1], b[0] - a[0]), lerp(a[2], b[2], f)]; }
+          const d = u - len; return [ax + Math.sin(-swing) * d, ay + Math.cos(swing) * d, Math.PI / 2 - swing, 1];
         };
-        let i = 0;
-        for (let u = 0; u < head; u += gap, i++) { const [x, y, a] = at(u); chainLinkAt(g, x, y, a, i, 3 * k); }
+        const links = [];
+        for (let u = 0, i = 0; u < head; u += gap, i++) links.push([...at(u), i]);
+        // back half first (only where it peeks out beside the bubble), then the front half over the bubble
+        links.forEach(([x, y, a, depth, i]) => { if (depth >= 0) return; if (Math.hypot(x - c.x, y - c.y) < c.r - 1) return;
+          g.save(); g.globalAlpha = 0.75; chainLinkAt(g, x, y, a, i, 3 * k); g.restore(); });
+        links.forEach(([x, y, a, depth, i]) => { if (depth >= 0) chainLinkAt(g, x, y, a, i, 3 * k); });
         if (head <= 0) return;
-        const [hx, hy, ha] = at(head), spin = pDrop > 0 ? 0 : ha - Math.PI / 2;
-        g.save(); g.translate(hx, hy); g.rotate(pDrop > 0 ? -swing : spin * 0.3); g.scale(ease(E.t / 0.3), ease(E.t / 0.3));
+        const [hx, hy, , hd] = at(head);
+        if (hd < 0 && Math.hypot(hx - c.x, hy - c.y) < c.r - 1) return; // charm is behind the bubble right now
+        g.save(); g.translate(hx, hy); g.rotate(pDrop > 0 ? -swing : 0); const sc = ease(E.t / 0.3); g.scale(sc, sc);
         pendantHeart(g, 11 * k, E.t); g.restore();
       },
     };
@@ -1470,21 +1553,21 @@
     return {
       init(st) { st.steam = []; st.trail = []; st.cat = { x: null, mode: "sit", timer: 0, dir: -1 }; st.puffs = []; },
       draw(g, st, E) {
-        const k = E.k, ground = E.H - 6 * k, cx = E.W - 52 * k;
-        const hover = [E.W - 128 * k, E.H - 112 * k];
+        const k = E.k, ground = E.H - 6 * k, cx = E.W - 66 * k;
+        const hover = [E.W - 168 * k, E.H - 150 * k];
         // cauldron with steam
         const pop = easeBack(clamp01(E.t / 0.6));
-        if (Math.random() < E.dt * 5) st.steam.push({ x: rnd(-14, 14) * k, age: 0, life: rnd(1.6, 2.4), r: rnd(5, 9) * k, ph: rnd(0, TAU) });
+        if (Math.random() < E.dt * 5) st.steam.push({ x: rnd(-18, 18) * k, age: 0, life: rnd(1.6, 2.4), r: rnd(7, 12) * k, ph: rnd(0, TAU) });
         g.save(); g.translate(cx, ground + (1 - pop) * 80 * k);
         for (let i = st.steam.length - 1; i >= 0; i--) {
           const p = st.steam[i]; p.age += E.dt; if (p.age > p.life) { st.steam.splice(i, 1); continue; }
           const f = p.age / p.life;
           g.fillStyle = `rgba(190,215,185,${0.32 * (1 - f) * Math.min(1, f * 5)})`;
-          g.beginPath(); g.arc(p.x + Math.sin(p.age * 2.5 + p.ph) * 8 * k, -28 * k - f * 70 * k, p.r * (1 + f * 1.6), 0, TAU); g.fill();
+          g.beginPath(); g.arc(p.x + Math.sin(p.age * 2.5 + p.ph) * 8 * k, -38 * k - f * 80 * k, p.r * (1 + f * 1.6), 0, TAU); g.fill();
         }
-        cauldron(g, 28 * k, E.t); g.restore();
+        cauldron(g, 37 * k, E.t); g.restore();
         // cat: sits by the cauldron, then walks the bottom edge right to left and comes back in from the right
-        const cat = st.cat, home = E.W - 112 * k, cs = 13 * k;
+        const cat = st.cat, home = E.W - 150 * k, cs = 17 * k;
         if (cat.x === null) cat.x = home;
         if (cat.mode === "sit") { cat.timer += E.dt; if (E.t > 4.6 && cat.timer > 4) { cat.mode = "walk"; cat.timer = 0; } }
         else { cat.x -= 52 * k * E.dt;
@@ -1525,7 +1608,7 @@
           if (p.star !== false) sparkle(g, 4 * k); else { g.beginPath(); g.arc(0, 0, 7 * k * (1 + p.age), 0, TAU); g.fill(); }
           g.restore();
         }
-        if (ws > 0) { g.save(); g.translate(wx, wy); g.scale(wdir * ws, ws); witch(g, 17 * k, E.t); g.restore(); }
+        if (ws > 0) { g.save(); g.translate(wx, wy); g.scale(wdir * ws, ws); witch(g, 23 * k, E.t); g.restore(); }
       },
     };
   }
@@ -1537,14 +1620,14 @@
       const segs = [];
       const line = (x0, y0, x1, y1) => segs.push({ t: "l", x0, y0, x1, y1, len: Math.hypot(x1 - x0, y1 - y0) });
       const arc = (cx, cy, a0, a1) => segs.push({ t: "a", cx, cy, a0, a1, len: Math.abs(a1 - a0) * R });
-      const topX = Math.max(m + 2 * R, Math.min(W - m - R, sx));
+      const topX = Math.max(m + R, Math.min(W - m - 2 * R, sx));
       line(sx, sy, topX, m + R);
-      arc(topX - R, m + R, 0, -Math.PI / 2);
-      line(topX - R, m, m + R, m);
-      arc(m + R, m + R, -Math.PI / 2, -Math.PI);
-      line(m, m + R, m, H - m - R);
-      arc(m + R, H - m - R, Math.PI, Math.PI / 2);
-      line(m + R, H - m, endX, H - m);
+      arc(topX + R, m + R, Math.PI, Math.PI * 1.5);
+      line(topX + R, m, W - m - R, m);
+      arc(W - m - R, m + R, -Math.PI / 2, 0);
+      line(W - m, m + R, W - m, H - m - R);
+      arc(W - m - R, H - m - R, 0, Math.PI / 2);
+      line(W - m - R, H - m, endX, H - m);
       return { segs, len: segs.reduce((a, s) => a + s.len, 0) };
     }
     function pointAt(path, u, R) {
@@ -1577,12 +1660,12 @@
         // sleigh ride
         if (!st.path) {
           const sx = c ? c.x : E.W / 2, sy = c ? c.y : 140;
-          st.R = 50 * k; st.path = buildPath(sx, sy, E.W, E.H, 28 * k, st.R, E.W - 120 * k); st.W = E.W; st.H = E.H;
+          st.R = 50 * k; st.path = buildPath(sx, sy, E.W, E.H, 28 * k, st.R, E.W - 150 * k); st.W = E.W; st.H = E.H;
         }
-        const dur = Math.max(3.2, st.path.len / (720 * k)), p = clamp01((E.t - 0.25) / dur);
+        const dur = Math.max(5.5, st.path.len / (380 * k)), p = clamp01((E.t - 0.25) / dur);
         const e = p < 1 ? (p < 0.1 ? (p * p) / 0.2 : p > 0.9 ? 1 - ((1 - p) * (1 - p)) / 0.2 : p - 0.05) / 0.9 : 1;
         let [x, y, ang] = pointAt(st.path, e * st.path.len, st.R);
-        if (p >= 1) { x = E.W - 120 * k; y = E.H - 28 * k; ang = 0; y += Math.sin(E.t * 2) * 1.5 * k; } // parked (also after a resize)
+        if (p >= 1) { x = E.W - 150 * k; y = E.H - 28 * k; ang = Math.PI; y += Math.sin(E.t * 2) * 1.5 * k; } // parked (also after a resize)
         if (p < 1 && Math.random() < E.dt * 60) st.trail.push({ x: x - Math.cos(ang) * s * 1.1, y: y - Math.sin(ang) * s * 1.1, age: 0, c: pick(["#e3b45a", "#ffffff", "#f6d36b", "#d62f36"]) });
         for (let i = st.trail.length - 1; i >= 0; i--) {
           const t = st.trail[i]; t.age += E.dt; if (t.age > 0.7) { st.trail.splice(i, 1); continue; }
@@ -1591,7 +1674,7 @@
         }
         const grow = ease((E.t - 0.05) / 0.4);
         if (grow <= 0) return;
-        g.save(); g.translate(x, y); g.rotate(ang); g.scale(grow, grow); g.translate(0, -s * 0.6);
+        g.save(); g.translate(x, y); g.rotate(ang); g.scale(grow, -grow); g.translate(0, -s * 0.6); // runners against the wall (upright on the bottom)
         sleigh(g, s, E.t, p < 1); g.restore();
       },
     };
