@@ -1537,7 +1537,7 @@
         // ring path sampled by arc length, starting at the lowest front point and going once around
         const pts = [], N = 160; let len = 0;
         for (let i = 0; i <= N; i++) { const p = P(Math.PI / 2 + (i / N) * TAU); if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); pts.push([p[0], p[1], p[2], len]); }
-        const hang = 34 * k, gap = 5.5 * k;
+        const hang = 54 * k, gap = 5.5 * k;
         const pIn = ease(clamp01((E.t - 0.1) / 1.5)), pDrop = clamp01((E.t - 1.6) / 0.45);
         const head = pIn * len + (pDrop > 0 ? easeBack(pDrop) * hang : 0);
         const swing = pDrop >= 1 ? Math.sin(E.t * 1.9) * (0.1 + 0.25 * Math.exp(-(E.t - 2) * 0.7)) : 0;
