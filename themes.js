@@ -542,13 +542,6 @@
           p.dots = Array.from({ length: 4 }, () => [rnd(0, TAU), rnd(1.5, 2.3), rnd(0.12, 0.25)]);
         },
         draw(g, p) { if (p.landed) splat(g, p.s * 2 * easeBack(p.landAge * 6), p.c, p.shape, p.dots); else paintDrop(g, p.s, p.c, p.vx, p.vy); } },
-      { n: 4, speed: [140, 240], dir: ALL, gravity: 0, drag: 2, life: [1.3, 1.8],
-        init(p) { p.s = rnd(16, 24); p.c = pick(["#ef476f", "#118ab2", "#ffd166", "#9b5de5"]); p.bend = rnd(-0.8, 0.8); p.vr = rnd(-0.5, 0.5); },
-        draw(g, p) {
-          g.rotate(p.rot); const k = Math.min(1, p.age / 0.6);
-          g.strokeStyle = p.c; g.lineCap = "round"; g.lineWidth = p.s * 0.28; g.setLineDash([p.s * 3 * k, 9999]);
-          g.beginPath(); g.moveTo(-p.s, 0); g.quadraticCurveTo(0, p.s * p.bend, p.s, 0); g.stroke();
-        } },
     ],
     "charms-colgantes": [
       // Little dangle charms (link + ring + pendant) tossed up; each pendant swings with the motion.
@@ -768,7 +761,7 @@
     return {
       init(st) { st.sparks = []; },
       draw(g, st, E) {
-        const s = 22 * E.k, x = E.W - 52 * E.k, y = E.H - s - 14 * E.k;
+        const s = 29 * E.k, x = E.W - 62 * E.k, y = E.H - s - 14 * E.k;
         const cyc = E.t % 2.6, shaking = cyc > 1.1, p = shaking ? (cyc - 1.1) / 1.5 : 0; // 0..1 during a shake
         const amp = shaking ? 1.5 + p * p * 5 : 0;
         const dx = Math.sin(E.t * 55) * amp * E.k, rot = Math.sin(E.t * 47) * amp * 0.012;
@@ -900,19 +893,17 @@
   }
   function scenePlaya() {
     return {
-      init(st, E) { st.cx = E.W + 40; st.dir = -1; st.pause = 0; st.snap = 0;
-        st.jellies = [{ x: E.W * 0.78, c: "#f49ac1", ph: 0, sp: -14 }, { x: E.W * 0.36, c: "#b79cf0", ph: 2, sp: 10 }]; },
+      init(st, E) { const k = E.k, s = 32 * k; st.cx = E.W - s * 0.35; st.dir = -1; st.pause = 0; st.snap = 0; st.jx = 64 * k; },
       draw(g, st, E) {
-        const k = E.k, s = 22 * k, ground = E.H - 8 * k;
-        st.jellies.forEach((j, i) => {
-          j.x += j.sp * k * E.dt; if (j.x < 30) j.sp = Math.abs(j.sp); if (j.x > E.W - 30) j.sp = -Math.abs(j.sp);
-          const y = E.H - 64 * k + Math.sin(E.t * 1.3 + j.ph) * 10 * k;
-          g.save(); g.globalAlpha = ease(E.t / 0.8); g.translate(j.x, y); g.rotate(Math.sin(E.t * 1.1 + i) * 0.12); jelly(g, 20 * k, E.t + j.ph, j.c); g.restore();
-        });
-        // crab: walks across, stops now and then to snap its claws, turns around at the edges
+        const k = E.k, s = 32 * k, js = 30 * k, ground = E.H - 8 * k;
+        // one turquoise jellyfish floating on the left
+        const jx = Math.max(js, 64 * k) + Math.sin(E.t * 0.5) * 10 * k, jy = E.H - 120 * k + Math.sin(E.t * 1.3) * 14 * k;
+        g.save(); g.globalAlpha = ease(E.t / 0.5); g.translate(jx, jy); g.rotate(Math.sin(E.t * 1.1) * 0.12); jelly(g, js, E.t, "#2ec4c4"); g.restore();
+        // crab: already half on screen, walks across, stops now and then to snap its claws, turns at the edges
         if (st.pause > 0) { st.pause -= E.dt; st.snap += E.dt; }
-        else { st.cx += st.dir * 34 * k * E.dt; if (Math.random() < E.dt * 0.25) { st.pause = 1.1; st.snap = 0; } }
-        if (st.cx < 24 * k) st.dir = 1; if (st.cx > E.W - 24 * k) st.dir = -1;
+        else { st.cx += st.dir * 44 * k * E.dt; if (E.t > 2 && Math.random() < E.dt * 0.25) { st.pause = 1.1; st.snap = 0; } }
+        if (st.cx < s) st.dir = 1; if (st.cx > E.W - s) st.dir = -1;
+        if (st.cx > E.W - s * 0.35) st.cx = E.W - s * 0.35; // after a resize, stay partly visible
         g.save(); g.translate(st.cx, ground - s * 0.5);
         g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(0, s * 0.55, s * 0.9, s * 0.1, 0, 0, TAU); g.fill();
         crab(g, s, E.t, st.pause <= 0, st.pause > 0 ? st.snap : 0); g.restore();
@@ -921,40 +912,49 @@
   }
 
   // --- Animales: a puppy in the bottom-left corner and a kitten in the bottom-right one ---
-  function puppy(g, s, t) {
-    const wag = Math.sin(t * 14) * 0.6, tilt = Math.sin(t * 0.7) > 0.6 ? 0.18 : 0, blink = (t % 3.3) < 0.12;
-    g.save(); g.translate(s * 0.55, s * 0.35); g.rotate(-0.9 + wag); // tail
-    g.strokeStyle = "#a8743f"; g.lineWidth = s * 0.16; g.lineCap = "round"; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * 0.2, -s * 0.3, s * 0.1, -s * 0.55); g.stroke(); g.restore();
-    g.fillStyle = "#c58a4e"; g.beginPath(); g.ellipse(0, s * 0.35, s * 0.55, s * 0.5, 0, 0, TAU); g.fill();
-    g.fillStyle = "#f1dcc0"; g.beginPath(); g.ellipse(0, s * 0.42, s * 0.3, s * 0.36, 0, 0, TAU); g.fill();
-    g.fillStyle = "#c58a4e"; [-1, 1].forEach((d) => { g.beginPath(); g.roundRect(d * s * 0.28 - s * 0.1, s * 0.45, s * 0.2, s * 0.42, s * 0.1); g.fill(); });
-    g.fillStyle = "#f1dcc0"; [-1, 1].forEach((d) => { g.beginPath(); g.ellipse(d * s * 0.28, s * 0.86, s * 0.13, s * 0.07, 0, 0, TAU); g.fill(); });
-    g.save(); g.translate(0, -s * 0.25); g.rotate(tilt);
-    g.fillStyle = "#c58a4e"; g.beginPath(); g.ellipse(0, 0, s * 0.48, s * 0.44, 0, 0, TAU); g.fill();
-    g.fillStyle = "#7a4e26"; [-1, 1].forEach((d) => { g.save(); g.translate(d * s * 0.42, -s * 0.1); g.rotate(d * (0.35 + Math.sin(t * 14) * 0.04)); g.beginPath(); g.ellipse(0, s * 0.18, s * 0.14, s * 0.3, 0, 0, TAU); g.fill(); g.restore(); });
-    g.fillStyle = "#f1dcc0"; g.beginPath(); g.ellipse(0, s * 0.16, s * 0.26, s * 0.2, 0, 0, TAU); g.fill();
-    g.fillStyle = "#1c1c1e";
-    [-1, 1].forEach((d) => { g.beginPath(); if (blink) g.rect(d * s * 0.18 - s * 0.06, -s * 0.08, s * 0.12, s * 0.025); else g.arc(d * s * 0.18, -s * 0.07, s * 0.06, 0, TAU); g.fill(); });
-    g.beginPath(); g.ellipse(0, s * 0.07, s * 0.09, s * 0.065, 0, 0, TAU); g.fill();
-    g.fillStyle = "#ef6f8a"; g.beginPath(); g.ellipse(0, s * 0.3 + Math.max(0, Math.sin(t * 6)) * s * 0.03, s * 0.07, s * 0.1, 0, 0, TAU); g.fill();
+  function puppy(g, s, t) { // a fawn pug with a black mask, folded ears and a curly tail
+    const wiggle = Math.sin(t * 12) * 0.25, tilt = Math.sin(t * 0.7) > 0.6 ? 0.16 : 0, blink = (t % 3.3) < 0.12;
+    g.save(); g.translate(s * 0.42, s * 0.12); g.rotate(wiggle); // curly tail
+    g.strokeStyle = "#d9b183"; g.lineWidth = s * 0.14; g.lineCap = "round";
+    g.beginPath(); g.arc(s * 0.12, -s * 0.05, s * 0.13, Math.PI * 0.9, Math.PI * 2.6); g.stroke(); g.restore();
+    g.fillStyle = "#e3bf92"; g.beginPath(); g.ellipse(0, s * 0.38, s * 0.56, s * 0.48, 0, 0, TAU); g.fill();
+    g.fillStyle = "#f0d6b4"; g.beginPath(); g.ellipse(0, s * 0.45, s * 0.28, s * 0.32, 0, 0, TAU); g.fill();
+    g.fillStyle = "#e3bf92"; [-1, 1].forEach((d) => { g.beginPath(); g.roundRect(d * s * 0.28 - s * 0.11, s * 0.48, s * 0.22, s * 0.4, s * 0.1); g.fill(); });
+    g.fillStyle = "#3a2e28"; [-1, 1].forEach((d) => { g.beginPath(); g.ellipse(d * s * 0.28, s * 0.86, s * 0.12, s * 0.06, 0, 0, TAU); g.fill(); });
+    g.save(); g.translate(0, -s * 0.22); g.rotate(tilt);
+    g.fillStyle = "#3a2e28"; [-1, 1].forEach((d) => { g.save(); g.translate(d * s * 0.4, -s * 0.28); g.rotate(d * (0.5 + Math.sin(t * 12) * 0.05)); g.beginPath(); g.moveTo(-s * 0.13, 0); g.lineTo(s * 0.13, 0); g.lineTo(d * s * 0.08, s * 0.2); g.closePath(); g.fill(); g.restore(); });
+    g.fillStyle = "#e3bf92"; g.beginPath(); g.ellipse(0, 0, s * 0.5, s * 0.44, 0, 0, TAU); g.fill();
+    g.strokeStyle = "rgba(90,60,40,.45)"; g.lineWidth = Math.max(1, s * 0.04); // forehead wrinkles
+    [-0.24, -0.17].forEach((y) => { g.beginPath(); g.arc(0, y * s + s * 0.2, s * 0.2, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); });
+    g.fillStyle = "#3a2e28"; g.beginPath(); g.ellipse(0, s * 0.15, s * 0.3, s * 0.24, 0, 0, TAU); g.fill(); // black mask
+    [-1, 1].forEach((d) => { // big round eyes
+      if (blink) { g.fillStyle = "#1c1c1e"; g.fillRect(d * s * 0.2 - s * 0.08, -s * 0.05, s * 0.16, s * 0.03); return; }
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(d * s * 0.2, -s * 0.05, s * 0.1, 0, TAU); g.fill();
+      g.fillStyle = "#2a1d16"; g.beginPath(); g.arc(d * s * 0.21, -s * 0.04, s * 0.07, 0, TAU); g.fill();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(d * s * 0.18, -s * 0.07, s * 0.025, 0, TAU); g.fill();
+    });
+    g.fillStyle = "#111"; g.beginPath(); g.ellipse(0, s * 0.09, s * 0.08, s * 0.05, 0, 0, TAU); g.fill();
+    g.strokeStyle = "#111"; g.lineWidth = Math.max(1, s * 0.035);
+    g.beginPath(); g.moveTo(0, s * 0.14); g.lineTo(0, s * 0.2); g.moveTo(-s * 0.1, s * 0.24); g.quadraticCurveTo(0, s * 0.18, s * 0.1, s * 0.24); g.stroke();
+    g.fillStyle = "#ef6f8a"; g.beginPath(); g.ellipse(0, s * 0.28 + Math.max(0, Math.sin(t * 6)) * s * 0.03, s * 0.06, s * 0.08, 0, 0, TAU); g.fill();
     g.restore();
   }
   function kitten(g, s, t) {
     const swish = Math.sin(t * 2.2) * 0.5, blink = ((t + 1.4) % 4.1) < 0.12, twitch = (t % 2.7) < 0.15 ? 0.25 : 0;
     g.save(); g.translate(-s * 0.45, s * 0.75); // tail curling up behind
-    g.strokeStyle = "#5b5b63"; g.lineWidth = s * 0.14; g.lineCap = "round";
+    g.strokeStyle = "#262229"; g.lineWidth = s * 0.14; g.lineCap = "round";
     g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-s * 0.5, -s * 0.1, -s * 0.5 + swish * s * 0.3, -s * 0.6, -s * 0.2 + swish * s * 0.4, -s * 0.85); g.stroke(); g.restore();
-    g.fillStyle = "#6a6a73"; g.beginPath(); g.moveTo(-s * 0.42, s * 0.88); g.quadraticCurveTo(-s * 0.5, s * 0.05, 0, s * 0.02); g.quadraticCurveTo(s * 0.5, s * 0.05, s * 0.42, s * 0.88); g.closePath(); g.fill();
-    g.fillStyle = "#e9e3dc"; g.beginPath(); g.ellipse(0, s * 0.5, s * 0.2, s * 0.3, 0, 0, TAU); g.fill();
-    [-1, 1].forEach((d) => { g.fillStyle = "#e9e3dc"; g.beginPath(); g.ellipse(d * s * 0.17, s * 0.86, s * 0.12, s * 0.07, 0, 0, TAU); g.fill(); });
+    g.fillStyle = "#1f1c22"; g.beginPath(); g.moveTo(-s * 0.42, s * 0.88); g.quadraticCurveTo(-s * 0.5, s * 0.05, 0, s * 0.02); g.quadraticCurveTo(s * 0.5, s * 0.05, s * 0.42, s * 0.88); g.closePath(); g.fill();
+    g.fillStyle = "#2e2a32"; g.beginPath(); g.ellipse(0, s * 0.5, s * 0.2, s * 0.3, 0, 0, TAU); g.fill();
+    [-1, 1].forEach((d) => { g.fillStyle = "#2e2a32"; g.beginPath(); g.ellipse(d * s * 0.17, s * 0.86, s * 0.12, s * 0.07, 0, 0, TAU); g.fill(); });
     g.save(); g.translate(0, -s * 0.18);
-    g.fillStyle = "#6a6a73";
+    g.fillStyle = "#1f1c22";
     [-1, 1].forEach((d) => { g.save(); g.translate(d * s * 0.3, -s * 0.22); g.rotate(d * (0.15 + (d > 0 ? twitch : 0))); g.beginPath(); g.moveTo(-s * 0.13, s * 0.08); g.lineTo(d * s * 0.03, -s * 0.28); g.lineTo(s * 0.13, s * 0.08); g.closePath(); g.fill(); g.restore(); });
     g.beginPath(); g.ellipse(0, 0, s * 0.42, s * 0.36, 0, 0, TAU); g.fill();
-    g.fillStyle = "#e9e3dc"; g.beginPath(); g.ellipse(0, s * 0.14, s * 0.2, s * 0.14, 0, 0, TAU); g.fill();
+    g.fillStyle = "#2e2a32"; g.beginPath(); g.ellipse(0, s * 0.14, s * 0.2, s * 0.14, 0, 0, TAU); g.fill();
     [-1, 1].forEach((d) => {
-      if (blink) { g.strokeStyle = "#1c1c1e"; g.lineWidth = 1.2; g.beginPath(); g.arc(d * s * 0.16, -s * 0.04, s * 0.06, 0.2, Math.PI - 0.2); g.stroke(); }
-      else { g.fillStyle = "#b8e05a"; g.beginPath(); g.ellipse(d * s * 0.16, -s * 0.04, s * 0.08, s * 0.09, 0, 0, TAU); g.fill(); g.fillStyle = "#111"; g.beginPath(); g.ellipse(d * s * 0.16, -s * 0.04, s * 0.025, s * 0.075, 0, 0, TAU); g.fill(); }
+      if (blink) { g.strokeStyle = "#4fd16a"; g.lineWidth = 1.2; g.beginPath(); g.arc(d * s * 0.16, -s * 0.04, s * 0.06, 0.2, Math.PI - 0.2); g.stroke(); }
+      else { g.fillStyle = "#4fd16a"; g.beginPath(); g.ellipse(d * s * 0.16, -s * 0.04, s * 0.08, s * 0.09, 0, 0, TAU); g.fill(); g.fillStyle = "#111"; g.beginPath(); g.ellipse(d * s * 0.16, -s * 0.04, s * 0.025, s * 0.075, 0, 0, TAU); g.fill(); }
     });
     g.fillStyle = "#f2a5b8"; g.beginPath(); g.moveTo(-s * 0.05, s * 0.08); g.lineTo(s * 0.05, s * 0.08); g.lineTo(0, s * 0.14); g.closePath(); g.fill();
     g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 0.8;
@@ -964,12 +964,12 @@
   function sceneAnimales() {
     return {
       draw(g, st, E) {
-        const k = E.k, s = 28 * k, up = (d) => (1 - easeBack(clamp01((E.t - d) / 0.5))) * 70 * k;
+        const k = E.k, s = 33 * k, up = (d) => (1 - easeBack(clamp01((E.t - d) / 0.5))) * 70 * k;
         g.fillStyle = "rgba(0,0,0,.12)";
-        g.beginPath(); g.ellipse(40 * k, E.H - 6 * k, s * 0.75, s * 0.1, 0, 0, TAU); g.fill();
-        g.beginPath(); g.ellipse(E.W - 40 * k, E.H - 6 * k, s * 0.6, s * 0.1, 0, 0, TAU); g.fill();
-        g.save(); g.translate(40 * k, E.H - s * 0.9 - 6 * k + up(0.2)); puppy(g, s, E.t); g.restore();
-        g.save(); g.translate(E.W - 40 * k, E.H - s * 0.88 - 6 * k + up(0.45)); kitten(g, s, E.t); g.restore();
+        g.beginPath(); g.ellipse(46 * k, E.H - 6 * k, s * 0.75, s * 0.1, 0, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(E.W - 46 * k, E.H - 6 * k, s * 0.6, s * 0.1, 0, 0, TAU); g.fill();
+        g.save(); g.translate(46 * k, E.H - s * 0.9 - 6 * k + up(0.2)); puppy(g, s, E.t); g.restore();
+        g.save(); g.translate(E.W - 46 * k, E.H - s * 0.88 - 6 * k + up(0.45)); kitten(g, s, E.t); g.restore();
       },
     };
   }
@@ -1028,7 +1028,7 @@
     g.beginPath(); g.moveTo(0, s * 0.9); g.lineTo(0, -s * 1.1); g.stroke();
     const cols = 6, rows = 4, w = s * 1.6, h = s * 1.05, cw = w / cols, chh = h / rows;
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-      const x = i * cw, y0 = -s * 1.05 + j * chh, w1 = Math.sin(t * 9 - i * 0.8) * s * 0.12 * (i / cols), w2 = Math.sin(t * 9 - (i + 1) * 0.8) * s * 0.12 * ((i + 1) / cols);
+      const x = i * cw, y0 = -s * 1.05 + j * chh, w1 = Math.sin(t * 10 - i * 0.9) * s * 0.26 * (i / cols), w2 = Math.sin(t * 10 - (i + 1) * 0.9) * s * 0.26 * ((i + 1) / cols);
       g.fillStyle = (i + j) % 2 ? "#1c1c1e" : "#ffffff";
       g.beginPath(); g.moveTo(x, y0 + w1); g.lineTo(x + cw, y0 + w2); g.lineTo(x + cw, y0 + chh + w2); g.lineTo(x, y0 + chh + w1); g.closePath(); g.fill();
     }
@@ -1135,7 +1135,7 @@
       init(st) { st.phase = "wait"; st.x = 0; st.y = 0; st.dir = -1; st.timer = 0; st.web = 0; },
       draw(g, st, E) {
         const k = E.k, s = 13 * k, ground = E.H - 10 * k, corner = E.W - 34 * k, c = E.circle();
-        if (st.web > 0 || st.phase === "walk" || st.phase === "patrol" || st.phase === "idle") { st.web = Math.min(1, st.web + E.dt); g.save(); g.translate(E.W, E.H); cobweb(g, 90 * k, st.web); g.restore(); }
+        if (st.web > 0 || st.phase === "walk" || st.phase === "patrol" || st.phase === "idle") { st.web = Math.min(1, st.web + E.dt); g.save(); g.translate(E.W, E.H); cobweb(g, 125 * k, st.web); g.restore(); }
         if (st.phase === "wait" && E.t > 0.5) {
           st.phase = "jump"; st.timer = 0;
           st.from = c ? [c.x, c.y + c.r] : [E.W * 0.6, -20];
@@ -1173,19 +1173,17 @@
     const sports = [soccer, basketball, tennis];
     return {
       draw(g, st, E) {
-        const k = E.k, x = E.W - 48 * k, ground = E.H - 10 * k, period = 0.85, hMax = 70 * k;
-        const n = Math.floor(E.t / period), p = (E.t % period) / period; // n: which bounce we are in
-        const round = n % 7, sport = sports[Math.floor(round / 2) % 3]; // 3 sports x 2 bounces, then the flag bounce
+        const k = E.k, x = E.W - 52 * k, ground = E.H - 10 * k, period = 0.85, hMax = 78 * k;
+        const n = Math.floor(E.t / period), p = (E.t % period) / period;
+        const idx = Math.floor(n / 2) % 3, second = n % 2 === 1; // 2 bounces per sport
+        // on the second bounce of each sport the ball turns into the flag at the top, then comes down as the next ball
+        const flag = second ? clamp01(Math.min((p - 0.22) / 0.08, (0.78 - p) / 0.08)) : 0;
+        const b = second && p > 0.5 ? sports[(idx + 1) % 3] : sports[idx], bs = (b === tennis ? 10 : 14) * k;
         const hgt = 4 * p * (1 - p) * hMax, squash = p < 0.08 ? 1 - (0.08 - p) * 3 : p > 0.92 ? 1 - (p - 0.92) * 3 : 1;
-        const flag = round === 6 ? clamp01(Math.min((p - 0.25) / 0.08, (0.75 - p) / 0.08)) : 0;
-        const s = (sport === tennis ? 9 : 13) * k;
-        g.fillStyle = "rgba(0,0,0,.14)"; g.beginPath(); g.ellipse(x, ground + 2, s * (1.1 - hgt / hMax * 0.5), s * 0.16, 0, 0, TAU); g.fill();
-        g.save(); g.translate(x, ground - s - hgt);
-        if (flag > 0) { g.save(); g.scale(flag, flag); checkeredFlag(g, 16 * k, E.t); g.restore(); }
-        if (flag < 1) {
-          const b = round === 6 ? sports[0] : sport, bs = (b === tennis ? 9 : 13) * k;
-          g.scale((1 - flag) / squash, (1 - flag) * squash); g.translate(0, (1 - squash) * bs); g.rotate(E.t * 5); b(g, bs);
-        }
+        g.fillStyle = "rgba(0,0,0,.14)"; g.beginPath(); g.ellipse(x, ground + 2, bs * (1.1 - (hgt / hMax) * 0.5), bs * 0.16, 0, 0, TAU); g.fill();
+        g.save(); g.translate(x, ground - bs - hgt);
+        if (flag > 0) { g.save(); g.scale(flag, flag); g.rotate(Math.sin(E.t * 7) * 0.12); checkeredFlag(g, 20 * k, E.t); g.restore(); }
+        if (flag < 1) { g.scale((1 - flag) / squash, (1 - flag) * squash); g.translate(0, (1 - squash) * bs); g.rotate(E.t * 5); b(g, bs); }
         g.restore();
       },
     };
@@ -1219,40 +1217,45 @@
       { sky: "#ffe0a8", sun: "#ef476f", hill: "#118ab2", flower: "#06d6a0" }];
     const RING = ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#9b5de5", "#f78c6b"];
     return {
-      init(st) { st.drips = []; st.nextDrip = 1.6; },
+      init(st) { st.drips = []; st.dripped = false; },
       draw(g, st, E) {
         const k = E.k, c = E.circle();
-        // ring painted around the circle
-        const pr = clamp01((E.t - 0.3) / 1.4);
-        if (c && pr > 0 && c.y + c.r > 0) {
-          const R = c.r + 5, a0 = -Math.PI / 2, seg = TAU / RING.length;
-          g.lineCap = "round"; g.lineWidth = 5;
-          for (let i = 0; i < RING.length; i++) {
-            const s0 = a0 + i * seg, s1 = Math.min(a0 + (i + 1) * seg, a0 + pr * TAU);
-            if (s1 <= s0) break;
-            g.strokeStyle = RING[i]; g.beginPath(); g.arc(c.x, c.y, R, s0, s1 + 0.02); g.stroke();
+        // the brush paints over the whole circle, a few drips fall, then the paint fades away
+        const pr = clamp01((E.t - 0.25) / 1.1), fadeP = 1 - clamp01((E.t - 2.0) / 0.8);
+        if (c && pr > 0 && fadeP > 0 && c.y + c.r > 0) {
+          const r = c.r + 2, N = 5, bw = (2 * r) / N;
+          const pts = []; for (let i = 0; i < N; i++) { const y = c.y - r + (i + 0.5) * bw; pts.push(i % 2 ? [c.x + r * 1.05, y] : [c.x - r * 1.05, y], i % 2 ? [c.x - r * 1.05, y] : [c.x + r * 1.05, y]); }
+          const total = pts.length - 1, head = pr * total;
+          g.save(); g.globalAlpha = fadeP; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.clip();
+          g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = bw * 1.35;
+          for (let i = 0; i < total && i < head; i++) {
+            const f = Math.min(1, head - i), [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+            g.strokeStyle = RING[Math.floor(i / 2) % RING.length];
+            g.beginPath(); g.moveTo(x0, y0); g.lineTo(lerp(x0, x1, f), lerp(y0, y1, f)); g.stroke();
           }
-          if (pr < 1) { const a = a0 + pr * TAU; g.save(); g.translate(c.x + Math.cos(a) * R, c.y + Math.sin(a) * R); brush(g, 16 * k, RING[Math.floor(pr * RING.length)]); g.restore(); }
-          // drips fall off the bottom of the ring
-          if (pr >= 1 && E.t > st.nextDrip) { st.nextDrip = E.t + rnd(0.6, 1.4); const a = Math.PI / 2 + rnd(-0.8, 0.8);
-            st.drips.push({ a, x: c.x + Math.cos(a) * R, y: c.y + Math.sin(a) * R, vy: 0, age: 0, col: pick(RING) }); }
+          g.restore();
+          if (pr < 1) { const i = Math.floor(head), f = head - i, [x0, y0] = pts[i], [x1, y1] = pts[Math.min(total, i + 1)];
+            g.save(); g.translate(lerp(x0, x1, f), lerp(y0, y1, f)); brush(g, 18 * k, RING[Math.floor(i / 2) % RING.length]); g.restore(); }
+          if (pr >= 1 && !st.dripped) { st.dripped = true;
+            for (let i = 0; i < 4; i++) { const dx = (i - 1.5) * r * 0.38 + rnd(-4, 4), dy = Math.sqrt(Math.max(0, r * r - dx * dx));
+              st.drips.push({ x: c.x + dx, y: c.y + dy - 2, vy: 0, age: -i * 0.15 - 0.2, col: RING[(i * 2 + 1) % RING.length] }); } }
         }
         for (let i = st.drips.length - 1; i >= 0; i--) {
-          const d = st.drips[i]; d.age += E.dt; if (d.age > 1.4) { st.drips.splice(i, 1); continue; }
+          const d = st.drips[i]; d.age += E.dt; if (d.age < 0) continue; if (d.age > 1.4) { st.drips.splice(i, 1); continue; }
           const hang = d.age < 0.35; // first it swells and hangs, then falls
           if (!hang) { d.vy += 500 * E.dt; d.y += d.vy * E.dt; }
           g.save(); g.globalAlpha = Math.min(1, (1.4 - d.age) / 0.4); g.translate(d.x, d.y); g.fillStyle = d.col;
-          const sz = (hang ? 1.5 + d.age * 6 : 3.6) * k;
+          const sz = (hang ? 1.5 + d.age * 7 : 4) * k;
           g.beginPath(); g.moveTo(0, -sz * 1.4); g.bezierCurveTo(sz, -sz * 0.2, sz * 0.8, sz, 0, sz); g.bezierCurveTo(-sz * 0.8, sz, -sz, -sz * 0.2, 0, -sz * 1.4); g.fill(); g.restore();
         }
         // easel in the corner
         const cyc = 8, ct = E.t % cyc, pal = palettes[Math.floor(E.t / cyc) % palettes.length];
         const paint = clamp01((ct - 0.4) / 5.2), fade = ct > 7.3 ? 1 - (ct - 7.3) / 0.7 : 1;
-        const s = 34 * k, ex = E.W - 50 * k, ey = E.H - s * 1.1 - 6 * k, appear = ease(E.t / 0.5);
+        const s = 50 * k, ex = E.W - 66 * k, ey = E.H - s * 1.1 - 6 * k, appear = ease(E.t / 0.5);
         g.save(); g.translate(ex, ey + (1 - appear) * 120 * k);
         g.fillStyle = "rgba(0,0,0,.1)"; g.beginPath(); g.ellipse(0, s * 1.12, s * 0.9, s * 0.1, 0, 0, TAU); g.fill();
         g.globalAlpha = 1; const tip = easelArt(g, s, paint * fade + (1 - fade) * 0, pal);
-        if (tip && ct < 5.7) { g.save(); g.translate(tip[0], tip[1] + Math.sin(E.t * 18) * 2); brush(g, 15 * k, pal.flower); g.restore(); }
+        if (tip && ct < 5.7) { g.save(); g.translate(tip[0], tip[1] + Math.sin(E.t * 18) * 2); brush(g, 19 * k, pal.flower); g.restore(); }
         g.restore();
       },
     };
@@ -1276,10 +1279,9 @@
         for (const i in st.plucks) { st.plucks[i] *= Math.exp(-4 * E.dt); if (st.plucks[i] < 0.02) delete st.plucks[i]; }
         g.save(); g.translate(0, off);
         // flag on a pole just left of the harp, partly behind it
-        const fx = hx - 66 * k, fy = hy - hh - 4 * k;
-        g.save(); g.translate(fx, fy); paraguayFlag(g, 72 * k, 44 * k, E.t); g.restore();
-        g.strokeStyle = "#6b5640"; g.lineWidth = 2.5; g.lineCap = "round"; g.beginPath(); g.moveTo(fx, fy - 4 * k); g.lineTo(fx, hy); g.stroke();
-        g.fillStyle = "#e3b45a"; g.beginPath(); g.arc(fx, fy - 5 * k, 2.5 * k, 0, TAU); g.fill();
+        const fx = hx - 30 * k, fy = hy - hh * 0.62;
+        g.save(); g.globalAlpha = 0.85; g.translate(fx, fy); paraguayFlag(g, 30 * k, 19 * k, E.t); g.restore();
+        g.strokeStyle = "#8a7560"; g.lineWidth = 1.5; g.lineCap = "round"; g.beginPath(); g.moveTo(fx, fy - 3 * k); g.lineTo(fx, hy); g.stroke();
         g.save(); g.translate(hx, hy); harp(g, hw, hh, st.plucks, E.t); g.restore();
         g.restore();
         // sound waves from the harp
