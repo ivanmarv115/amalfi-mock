@@ -1076,22 +1076,39 @@
     g.fillStyle = "#7b5ea7"; g.beginPath(); g.moveTo(-s * 0.32, -s * 0.32); g.lineTo(s * 0.32, -s * 0.32); g.lineTo(s * 0.06, -s * 1.15); g.closePath(); g.fill();
     g.fillStyle = "#ffd166"; g.beginPath(); g.arc(s * 0.06, -s * 1.18, s * 0.12, 0, TAU); g.fill();
   }
-  function curtainStage(g, w, h, open, inside) { // stage at 0,0 (bottom-left), w x h; open 0..1; inside(g) draws in the gap
-    const top = -h, val = h * 0.18, gap = w * 0.42 * open;
-    g.fillStyle = "#2a1418"; g.fillRect(w / 2 - gap / 2, top + val, gap, h - val);
-    g.save(); g.beginPath(); g.rect(0, top + val, w, h - val); g.clip(); inside(g); g.restore();
-    for (const d of [-1, 1]) { // drapes
-      const x0 = d < 0 ? 0 : w / 2 + gap / 2, x1 = d < 0 ? w / 2 - gap / 2 : w;
-      g.fillStyle = "#b3202e"; g.beginPath(); g.moveTo(x0, top + val);
-      g.lineTo(x1, top + val); g.quadraticCurveTo(x1 - d * w * 0.06 * open, top + h * 0.6, x1 + d * w * 0.03 * open, 0); g.lineTo(x0, 0); g.closePath(); g.fill();
-      g.strokeStyle = "rgba(0,0,0,.18)"; g.lineWidth = 2;
-      for (let i = 1; i < 4; i++) { const x = lerp(x0, x1, i / 4); g.beginPath(); g.moveTo(x, top + val); g.lineTo(x + d * open * 3, 0); g.stroke(); }
+  function circusTent(g, w, h, open, t) { // big top, bottom-left at 0,0; open 0..1 opens the door flaps
+    const cx = w / 2, peak = -h * 0.84, eave = -h * 0.5, R = "#c8202e", W = "#fbf3ea", Y = "#f2c14e";
+    g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(cx, 0, w * 0.55, h * 0.04, 0, 0, TAU); g.fill();
+    // flag on top
+    g.strokeStyle = "#8a7560"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, peak); g.lineTo(cx, -h); g.stroke();
+    const wv = Math.sin(t * 6) * h * 0.02;
+    g.fillStyle = Y; g.beginPath(); g.moveTo(cx, -h); g.quadraticCurveTo(cx + w * 0.09, -h + wv, cx + w * 0.18, -h + h * 0.03 + wv); g.quadraticCurveTo(cx + w * 0.09, -h + h * 0.06 - wv, cx, -h + h * 0.08); g.closePath(); g.fill();
+    // walls with curved vertical stripes
+    const wall = () => { g.beginPath(); g.moveTo(w * 0.09, eave); g.lineTo(w * 0.91, eave); g.quadraticCurveTo(w * 0.96, -h * 0.2, w * 0.98, 0); g.lineTo(w * 0.02, 0); g.quadraticCurveTo(w * 0.04, -h * 0.2, w * 0.09, eave); g.closePath(); };
+    wall(); g.fillStyle = W; g.fill(); g.save(); wall(); g.clip();
+    const N = 8;
+    for (let i = 0; i < N; i += 2) {
+      const tx0 = lerp(w * 0.09, w * 0.91, i / N), tx1 = lerp(w * 0.09, w * 0.91, (i + 1) / N), bx0 = lerp(w * 0.02, w * 0.98, i / N), bx1 = lerp(w * 0.02, w * 0.98, (i + 1) / N);
+      g.fillStyle = R; g.beginPath(); g.moveTo(tx0, eave); g.lineTo(tx1, eave); g.quadraticCurveTo((tx1 + bx1) / 2 + (bx1 - tx1) * 0.25, -h * 0.25, bx1, 0); g.lineTo(bx0, 0); g.quadraticCurveTo((tx0 + bx0) / 2 + (bx0 - tx0) * 0.25, -h * 0.25, tx0, eave); g.fill();
     }
-    g.fillStyle = "#8c1824"; g.beginPath(); g.moveTo(0, top);
-    for (let i = 0; i <= 5; i++) g.quadraticCurveTo(((i - 0.5) * w) / 5, top + val * 1.5, (i * w) / 5, top + val);
-    g.lineTo(w, top); g.closePath(); g.fill();
-    g.fillStyle = "#e3b45a"; g.fillRect(0, top, w, val * 0.25);
-    g.fillStyle = "#e3b45a"; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(((i + 0.5) * w) / 5, top + val * 1.2, 2, 0, TAU); g.fill(); }
+    g.restore();
+    // door: a dark triangle that opens, flaps tied back with yellow cords
+    const top = -h * 0.36, dw = w * 0.16, o = open;
+    g.fillStyle = "#3a1a1e"; g.beginPath(); g.moveTo(cx, top); g.lineTo(cx - dw * o, 0); g.lineTo(cx + dw * o, 0); g.closePath(); g.fill();
+    [-1, 1].forEach((d) => {
+      g.fillStyle = "#a81a26"; g.beginPath(); g.moveTo(cx, top); g.lineTo(cx + d * dw * o, 0); g.lineTo(cx + d * (dw * o + dw * (1 - o) + dw * 0.2), 0); g.closePath(); g.fill();
+      if (o > 0.6) { g.fillStyle = Y; g.beginPath(); g.arc(cx + d * dw * 0.95, -h * 0.12, w * 0.018, 0, TAU); g.fill(); }
+    });
+    g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, top); g.lineTo(cx, o < 0.05 ? 0 : top); g.stroke();
+    // roof: red and white wedges from the peak
+    const roof = () => { g.beginPath(); g.moveTo(cx, peak); g.quadraticCurveTo(cx - w * 0.14, eave - h * 0.1, w * 0.03, eave); g.lineTo(w * 0.97, eave); g.quadraticCurveTo(cx + w * 0.14, eave - h * 0.1, cx, peak); g.closePath(); };
+    roof(); g.fillStyle = W; g.fill(); g.save(); roof(); g.clip();
+    for (let i = 0; i < N; i += 2) { g.fillStyle = R; g.beginPath(); g.moveTo(cx, peak); g.lineTo(lerp(w * 0.03, w * 0.97, i / N), eave + 2); g.lineTo(lerp(w * 0.03, w * 0.97, (i + 1) / N), eave + 2); g.closePath(); g.fill(); }
+    g.restore();
+    // scalloped valance along the eave
+    const n = 7, sw = (w * 0.94) / n;
+    for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? R : Y; g.beginPath(); g.arc(w * 0.03 + sw * (i + 0.5), eave, sw / 2, 0, Math.PI); g.fill(); }
+    g.strokeStyle = "rgba(120,20,30,.35)"; g.lineWidth = 1; g.beginPath(); g.moveTo(w * 0.03, eave); g.lineTo(w * 0.97, eave); g.stroke();
   }
   function easelArt(g, s, p, pal) { // easel with a canvas whose picture paints itself (p: 0..1), returns brush tip position
     g.strokeStyle = "#9a6b3f"; g.lineWidth = Math.max(2, s * 0.09); g.lineCap = "round";
@@ -1263,12 +1280,12 @@
   function sceneCirco() {
     return {
       draw(g, st, E) {
-        const k = E.k, w = 108 * k, h = 92 * k, x0 = E.W - w - 10 * k, y0 = E.H - 4 * k;
+        const k = E.k, w = 120 * k, h = 124 * k, x0 = E.W - w - 10 * k, y0 = E.H - 4 * k;
         const c = E.t % 7.5; // curtain opens, the clown rides out, wobbles, rides back in, curtain closes
         const open = c < 0.5 ? ease(c / 0.5) : c < 5.6 ? 1 : c < 6.1 ? 1 - ease((c - 5.6) / 0.5) : 0;
         const appear = ease(E.t / 0.5), mid = x0 + w / 2, out = x0 - 64 * k;
         const ride = c < 0.5 ? 0 : c < 1.9 ? ease((c - 0.5) / 1.4) : c < 4 ? 1 : c < 5.4 ? 1 - ease((c - 4) / 1.4) : 0;
-        g.save(); g.translate(x0, y0 + (1 - appear) * 120 * k); curtainStage(g, w, h, open, () => {}); g.restore();
+        g.save(); g.translate(x0, y0 + (1 - appear) * 140 * k); circusTent(g, w, h, open, E.t); g.restore();
         if (c > 0.35 && c < 5.75) {
           const rx = lerp(mid, out, ride), moving = (c > 0.5 && c < 1.9) || (c > 4 && c < 5.4);
           const ws = 15 * k, spin = (st.spin = (st.spin || 0) + (moving ? (c < 3 ? -1 : 1) * E.dt * 9 : Math.sin(E.t * 3) * E.dt * 2));
@@ -1380,15 +1397,15 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // ---------- group 3 shapes ----------
-  function pendantHeart(g, s, t) { // gold heart charm with red enamel, hanging from a jump ring at 0,0
-    g.strokeStyle = "#c9c4bb"; g.lineWidth = Math.max(1.2, s * 0.12);
-    g.beginPath(); g.arc(0, s * 0.22, s * 0.22, 0, TAU); g.stroke();
-    g.translate(0, s * 0.95);
-    g.fillStyle = "#e3b45a"; heart(g, s * 1.05);
-    g.fillStyle = "#d64560"; g.save(); g.translate(0, -s * 0.05); heart(g, s * 0.72); g.restore();
-    g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.ellipse(-s * 0.3, -s * 0.35, s * 0.09, s * 0.16, 0.6, 0, TAU); g.fill();
-    const tw = Math.max(0, Math.sin(t * 2.2)) ** 12; // glint now and then
-    if (tw > 0.05) { g.fillStyle = `rgba(255,255,255,${tw})`; g.save(); g.translate(s * 0.35, -s * 0.45); sparkle(g, s * 0.5 * tw + 1); g.restore(); }
+  function hangingCharm(g, s, t) { // Italian charm link with a red enamel heart, hanging from a jump ring at 0,0
+    g.strokeStyle = "#a3a8ae"; g.lineWidth = Math.max(1.2, s * 0.1);
+    g.beginPath(); g.arc(0, s * 0.2, s * 0.2, 0, TAU); g.stroke();
+    g.translate(0, s * 0.38 + s * 0.55);
+    miniLink(g, s, "#cfd2d6");
+    g.strokeStyle = "rgba(0,0,0,.18)"; g.lineWidth = 0.8; g.strokeRect(-s * 0.625, -s * 0.55, s * 1.25, s * 1.1);
+    g.fillStyle = "#e3b45a"; g.save(); g.translate(0, s * 0.04); heart(g, s * 0.5); g.restore();
+    g.fillStyle = "#d64560"; g.save(); g.translate(0, s * 0.02); heart(g, s * 0.36); g.restore();
+    glint(g, s * 1.25, s * 1.1, t);
   }
   function chainLinkAt(g, x, y, a, i, s) { // one cable-chain link along direction a; every other one seen edge-on
     g.save(); g.translate(x, y); g.rotate(a);
@@ -1542,7 +1559,7 @@
         const [hx, hy, , hd] = at(head);
         if (hd < 0 && Math.hypot(hx - c.x, hy - c.y) < c.r - 1) return; // charm is behind the bubble right now
         g.save(); g.translate(hx, hy); g.rotate(pDrop > 0 ? -swing : 0); const sc = ease(E.t / 0.3); g.scale(sc, sc);
-        pendantHeart(g, 11 * k, E.t); g.restore();
+        hangingCharm(g, 15 * k, E.t); g.restore();
       },
     };
   }
@@ -1616,16 +1633,17 @@
   // --- Navidad: snowflakes of mixed sizes drift around the circle; a sleigh leaves the circle, rides around the
   //     screen edges (top, left side, bottom) leaving a sparkly trail, and parks in the bottom-right corner ---
   function sceneNavidad() {
-    function buildPath(sx, sy, W, H, m, R, endX) {
+    function buildPath(sx, sy, W, H, m, R, endX, top = 0) {
       const segs = [];
       const line = (x0, y0, x1, y1) => segs.push({ t: "l", x0, y0, x1, y1, len: Math.hypot(x1 - x0, y1 - y0) });
       const arc = (cx, cy, a0, a1) => segs.push({ t: "a", cx, cy, a0, a1, len: Math.abs(a1 - a0) * R });
       const topX = Math.max(m + R, Math.min(W - m - 2 * R, sx));
-      line(sx, sy, topX, m + R);
-      arc(topX + R, m + R, Math.PI, Math.PI * 1.5);
-      line(topX + R, m, W - m - R, m);
-      arc(W - m - R, m + R, -Math.PI / 2, 0);
-      line(W - m, m + R, W - m, H - m - R);
+      const T = top + m;
+      line(sx, sy, topX, T + R);
+      arc(topX + R, T + R, Math.PI, Math.PI * 1.5);
+      line(topX + R, T, W - m - R, T);
+      arc(W - m - R, T + R, -Math.PI / 2, 0);
+      line(W - m, T + R, W - m, H - m - R);
       arc(W - m - R, H - m - R, 0, Math.PI / 2);
       line(W - m - R, H - m, endX, H - m);
       return { segs, len: segs.reduce((a, s) => a + s.len, 0) };
@@ -1660,7 +1678,7 @@
         // sleigh ride
         if (!st.path) {
           const sx = c ? c.x : E.W / 2, sy = c ? c.y : 140;
-          st.R = 50 * k; st.path = buildPath(sx, sy, E.W, E.H, 28 * k, st.R, E.W - 150 * k); st.W = E.W; st.H = E.H;
+          st.R = 50 * k; st.path = buildPath(sx, sy, E.W, E.H, 28 * k, st.R, E.W - 150 * k, sceneTop()); st.W = E.W; st.H = E.H;
         }
         const dur = Math.max(5.5, st.path.len / (380 * k)), p = clamp01((E.t - 0.25) / dur);
         const e = p < 1 ? (p < 0.1 ? (p * p) / 0.2 : p > 0.9 ? 1 - ((1 - p) * (1 - p)) / 0.2 : p - 0.05) / 0.9 : 1;
@@ -1717,6 +1735,7 @@
     return { W: sc.W, H: sc.H, k: sc.W < 640 ? 0.72 : 1, t: sc.t, dt, circleEl: c,
       circle() { const el = c(); if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : null; } };
   }
+  const sceneTop = () => { const h = document.querySelector(".header"); return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0; }; // navbar bottom
   const sceneStats = { frames: 0, total: 0, max: 0 };
   function sceneFrame(now) {
     if (!sc) return;
