@@ -8,11 +8,123 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Particle examples to compare, picked with the page address: ?p=sutil (same particles, far fewer and smaller)
-  // or ?p=uniforme (every category: a few small enamel charms of its theme plus gold sparkles), or ?p=ninguna
+  // or ?p=uniforme (every category: a few small painted icons of its theme plus gold sparkles), or ?p=ninguna
   // (no particles at all, only the corner scenes). Default: current.
   const variant = (new URLSearchParams(location.search).get("p") || "").toLowerCase();
   const BG = variant === "fondo-sutil" ? "sutil" : variant === "fondo-uniforme" ? "uniforme" : null; // background examples
   const SUBTLE = variant === "sutil" ? { n: 0.4, size: 0.75, speed: 0.6, life: 0.75, alpha: 0.8 } : null;
+
+  // ---------- watercolour look ----------
+  // Everything the scenes and particles draw goes through here: the shape is drawn off screen, then repainted as a
+  // watercolour: slightly wobbly edges, uneven washes, pigment pooling where colours end, blacks turned to navy.
+  const PAINT_RES = 1.5;
+  const NOISE = (() => { // 256×256 tiles that repeat: wash (broad), dx/dy (edge wobble), grain (paper)
+    const N = 256, field = (cells) => {
+      const c = Array.from({ length: cells * cells }, () => Math.random() * 2 - 1), f = cells / N, out = new Float32Array(N * N);
+      const sm = (t) => t * t * (3 - 2 * t);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const gx = x * f, gy = y * f, x0 = gx | 0, y0 = gy | 0, tx = sm(gx - x0), ty = sm(gy - y0), x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells;
+        const a = c[y0 * cells + x0] * (1 - tx) + c[y0 * cells + x1] * tx, b = c[y1 * cells + x0] * (1 - tx) + c[y1 * cells + x1] * tx;
+        out[y * N + x] = a * (1 - ty) + b * ty;
+      }
+      return out;
+    };
+    const mix = (a, b, k) => a.map((v, i) => v * k + b[i] * (1 - k));
+    return { wash: mix(field(10), field(26), 0.65), dx: mix(field(22), field(50), 0.6), dy: mix(field(22), field(50), 0.6), grain: mix(field(128), field(64), 0.6) };
+  })();
+  let tmpA = new Float32Array(0), tmpL = tmpA, tmpB = tmpA;
+  function boxBlur(a, W, H, r) { // in place, both directions
+    const b = tmpB, n = 2 * r + 1;
+    for (let y = 0; y < H; y++) { const o = y * W; let s = 0;
+      for (let x = 0; x < Math.min(r, W); x++) s += a[o + x];
+      for (let x = 0; x < W; x++) { if (x + r < W) s += a[o + x + r]; if (x - r - 1 >= 0) s -= a[o + x - r - 1]; b[o + x] = s / n; } }
+    for (let x = 0; x < W; x++) { let s = 0;
+      for (let y = 0; y < Math.min(r, H); y++) s += b[y * W + x];
+      for (let y = 0; y < H; y++) { if (y + r < H) s += b[(y + r) * W + x]; if (y - r - 1 >= 0) s -= b[(y - r - 1) * W + x]; a[y * W + x] = s / n; } }
+  }
+  function watercolour(img, res, seed) {
+    const W = img.width, H = img.height, d = img.data, out = new ImageData(W, H), q = out.data, size = W * H;
+    if (tmpA.length < size) { tmpA = new Float32Array(size); tmpL = new Float32Array(size); tmpB = new Float32Array(size); }
+    const A = tmpA, L = tmpL;
+    for (let i = 0, j = 0; i < size; i++, j += 4) { const a = d[j + 3] / 255; A[i] = a; L[i] = a * (0.3 * d[j] + 0.59 * d[j + 1] + 0.11 * d[j + 2]); }
+    const r = Math.max(2, Math.round(1.8 * res)), amp = 1.5 * res, f = PAINT_RES / res;
+    boxBlur(A, W, H, r); boxBlur(L, W, H, r);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, ab = A[i]; if (ab < 0.004) continue;
+      const n = (((y * f + seed * 7) & 255) << 8) | ((x * f + seed * 13) & 255);
+      const ux = Math.min(W - 1.01, Math.max(0, x + NOISE.dx[n] * amp)), uy = Math.min(H - 1.01, Math.max(0, y + NOISE.dy[n] * amp));
+      const x0 = ux | 0, y0 = uy | 0, tx = ux - x0, ty = uy - y0, j = (y0 * W + x0) * 4, k = j + W * 4;
+      const w0 = (1 - tx) * (1 - ty) * d[j + 3], w1 = tx * (1 - ty) * d[j + 7], w2 = (1 - tx) * ty * d[k + 3], w3 = tx * ty * d[k + 7], a = w0 + w1 + w2 + w3;
+      if (a < 2) continue;
+      let R = (d[j] * w0 + d[j + 4] * w1 + d[k] * w2 + d[k + 4] * w3) / a, G = (d[j + 1] * w0 + d[j + 5] * w1 + d[k + 1] * w2 + d[k + 5] * w3) / a, B = (d[j + 2] * w0 + d[j + 6] * w1 + d[k + 2] * w2 + d[k + 6] * w3) / a;
+      const lum = 0.3 * R + 0.59 * G + 0.11 * B, dark = 1 - Math.max(R, G, B) / 255;
+      R += 34 * dark; G += 54 * dark; B += 104 * dark; // black → navy wash
+      const rim = Math.min(1, Math.max(0, (1 - ab) * 2)) ** 1.4, inner = Math.max(-1, Math.min(1, (L[i] / ab - lum) / 70)); // pigment pools at outlines and colour borders
+      let wet = 0.17 + 0.42 * NOISE.wash[n] - 0.42 * rim - 0.25 * inner; // + more water, - more pigment
+      if (wet > 0) { wet = Math.min(0.62, wet); R += (255 - R) * wet; G += (255 - G) * wet; B += (255 - B) * wet; }
+      else { const m = 1 + wet * 0.75; R *= m; G *= m; B *= m * 0.96 + 0.04; }
+      const pale = Math.max(0, (Math.min(R, G, B) - 165) / 90) * rim * 0.75; // white things get a blue-grey wash outline
+      R += (122 - R) * pale; G += (146 - G) * pale; B += (196 - B) * pale;
+      const gr = NOISE.grain[n] * 9, o = i * 4;
+      q[o] = R + gr; q[o + 1] = G + gr; q[o + 2] = B + gr; q[o + 3] = a * 0.95;
+    }
+    return out;
+  }
+  const newCanvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const cpu = (c) => c.getContext("2d", { willReadFrequently: true });
+  const paintBufs = new Map();
+  // Draw `draw` inside the box bx, by, bw, bh (current coordinates) as a watercolour. Repainted 24 times a second at
+  // most; in between, the last painting moves along with the character.
+  function paint(g, key, bx, by, bw, bh, draw) {
+    const pad = 3, W = Math.ceil((bw + pad * 2) * PAINT_RES), H = Math.ceil((bh + pad * 2) * PAINT_RES), now = sc ? sc.rt : 0;
+    let b = paintBufs.get(key);
+    if (!b) { b = { seed: key.length * 31 + key.charCodeAt(0) * 3 + key.charCodeAt(key.length - 1) * 5, at: -1 }; paintBufs.set(key, b); }
+    if (!b.c || b.c.width !== W || b.c.height !== H) { b.c = newCanvas(W, H); b.x = cpu(b.c); b.at = -1; }
+    if (b.at < 0 || now - b.at > 0.04 || now < b.at) {
+      b.at = now; const x = b.x;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+      x.setTransform(PAINT_RES, 0, 0, PAINT_RES, (pad - bx) * PAINT_RES, (pad - by) * PAINT_RES);
+      x.save(); draw(x); x.restore();
+      x.putImageData(watercolour(x.getImageData(0, 0, W, H), PAINT_RES, b.seed), 0, 0);
+    }
+    g.drawImage(b.c, bx - pad, by - pad, W / PAINT_RES, H / PAINT_RES);
+  }
+  // A small still painting, made once and reused (snowflakes, notes, sparkles, particle icons). half: half its size.
+  const stamps = new Map();
+  function stamp(key, half, draw, res = 3) {
+    if (!stamps.has(key)) {
+      const n = Math.ceil(half * 2 * res), c = newCanvas(n, n), x = cpu(c);
+      x.setTransform(res, 0, 0, res, n / 2, n / 2); x.save(); draw(x); x.restore();
+      x.putImageData(watercolour(x.getImageData(0, 0, n, n), res, key.length * 17 + key.charCodeAt(key.length - 1)), 0, 0);
+      stamps.set(key, c);
+    }
+    return stamps.get(key);
+  }
+  const putStamp = (g, c, half) => g.drawImage(c, -half, -half, half * 2, half * 2);
+  const flake = (g, s) => putStamp(g, stamp("flake", 13, (x) => { x.strokeStyle = "#5f93cf"; snowflake(x, 10, 2.2); }), 1.3 * s);
+  const twinkle = (g, s, c) => putStamp(g, stamp("twinkle" + c, 12, (x) => { x.fillStyle = c; sparkle(x, 10); }), 1.2 * s);
+  // One moving particle (its own little painting, refreshed 20 times a second). Soft mist and rings are already washes.
+  let pad1 = null, pad1x = null;
+  function paintParticle(g, p) {
+    if (p.s < 2 || p.ready || p.grow !== undefined) { p.L.draw(g, p); return; }
+    if (!p.pic || p.age - p.picAt > 0.05 ) {
+      const res = PAINT_RES, S = Math.ceil((p.s * 4.2 + 8) * res), n = S * 2;
+      if (!pad1 || pad1.width < n) { pad1 = newCanvas(n, n); pad1x = cpu(pad1); }
+      pad1x.setTransform(1, 0, 0, 1, 0, 0); pad1x.clearRect(0, 0, n, n); pad1x.setTransform(res, 0, 0, res, S, S);
+      pad1x.save(); p.L.draw(pad1x, p); pad1x.restore();
+      const d = pad1x.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = -1, y1 = -1;
+      for (let y = 0, i = 3; y < n; y++) for (let x = 0; x < n; x++, i += 4) if (d[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+      p.picAt = p.age - (p.pic ? 0 : Math.random() * 0.045); // staggered, so they do not all repaint on the same frame
+      if (x1 < 0) { p.pic = p.pic || newCanvas(1, 1); p.box = null; return; }
+      x0 = Math.max(0, x0 - 4); y0 = Math.max(0, y0 - 4); const w = Math.min(n, x1 + 5) - x0, h = Math.min(n, y1 + 5) - y0;
+      if (!p.pic || p.pic.width < w || p.pic.height < h) p.pic = newCanvas(Math.max(w + 6, p.pic ? p.pic.width : 0), Math.max(h + 6, p.pic ? p.pic.height : 0));
+      const x = p.pic.getContext("2d"); x.clearRect(0, 0, p.pic.width, p.pic.height);
+      p.seed = p.seed ?? Math.floor(Math.random() * 99);
+      x.putImageData(watercolour(pad1x.getImageData(x0, y0, w, h), res, p.seed), 0, 0);
+      p.box = [(x0 - S) / res, (y0 - S) / res, w, h];
+    }
+    if (p.box) { const [x, y, w, h] = p.box; g.drawImage(p.pic, 0, 0, w, h, x, y, w / PAINT_RES, h / PAINT_RES); }
+  }
 
   // ---------- shapes (drawn around 0,0) ----------
   function heart(g, s) {
@@ -649,42 +761,38 @@
   // anchor (optional): function returning the element the burst comes from. While it moves (the
   // category strip sliding, the page scrolling up) the whole burst travels with it for a moment.
   const groups = [];
-  // ---------- uniform example: small enamel charm icons ----------
+  // ---------- uniform example: small painted icons ----------
   const fillAs = (c, f) => (g, s) => { g.fillStyle = c; f(g, s); };
   const tile = (metal, deco, dc) => (g, s) => charmTile(g, s * 0.9, metal, deco, dc, 0);
   const balloonIcon = (c) => (g, s) => { g.fillStyle = c; g.beginPath(); g.ellipse(0, -s * 0.15, s * 0.7, s * 0.85, 0, 0, TAU); g.fill();
     g.beginPath(); g.moveTo(-s * 0.14, s * 0.8); g.lineTo(s * 0.14, s * 0.8); g.lineTo(0, s * 0.66); g.fill();
     g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(-s * 0.25, -s * 0.45, s * 0.12, s * 0.22, 0.4, 0, TAU); g.fill(); };
   const noteIcon = (c, d) => (g, s) => { g.fillStyle = g.strokeStyle = c; g.translate(d ? -s * 0.45 : -s * 0.2, 0); note(g, s, d); };
-  const G = "gold", Sv = "silver";
   const ICONS = {
-    navidad: [[(g, s) => ornament(g, s * 0.8, "#d62f36"), G], [fillAs("#f2c14e", star5), G], [(g, s) => { g.strokeStyle = "#cfe3f5"; snowflake(g, s); }, Sv]],
-    halloween: [[pumpkin, G], [(g, s) => ghost(g, s, 0), Sv], [(g, s) => { g.fillStyle = "#2b1a3a"; bat(g, s, 1.2); }, Sv]],
-    gotico: [[skull, Sv], [(g, s) => rose(g, s, "#1d1a1f", "#4a0f19"), Sv], [(g, s) => crescent(g, s, "#d9d3c4"), Sv]],
-    playa: [[(g, s) => shell(g, s, "#f6c6b0"), G], [(g, s) => starfish(g, s, "#f39a5b"), G], [(g, s) => fish(g, s, "#2ec4c4", "#ffffff", 0), Sv]],
-    flores: [[(g, s) => daisy(g, s, "#ffffff", "#f6c445"), Sv], [(g, s) => daisy(g, s, "#f4a6bd", "#fff3b0"), G], [leaf, Sv]],
-    musica: [[noteIcon("#6d4ad1", false), G], [noteIcon("#d52b1e", true), G], [noteIcon("#0038a8", false), Sv]],
-    circo: [[balloonIcon("#e63946"), G], [balloonIcon("#2a9d8f"), Sv], [fillAs("#f2c14e", star5), G]],
-    animales: [[fillAs("#3a2f2b", paw), G], [fillAs("#ef6f8a", heart), G], [fillAs("#3a2f2b", paw), Sv]],
-    deportes: [[soccer, Sv], [basketball, G], [tennis, Sv]],
-    arte: ["#ef476f", "#ffd166", "#06d6a0", "#118ab2"].map((c, i) => [(g, s) => paintDrop(g, s * 0.75, c, 0, 1), i % 2 ? Sv : G]),
-    "charms-colgantes": [[fillAs("#d64560", heart), G], [fillAs("#e3b45a", star5), Sv], [fillAs("#bfe8ff", (g, s) => gem(g, s * 0.8, "#bfe8ff")), Sv]],
-    oro: [[tile("#e3b45a", heart, "#e86a92"), G], [tile("#e3b45a", star5, "#ffffff"), G], [fillAs("#e3b45a", star5), G]],
-    plata: [[tile("#d6d8dc", heart, "#e86a92"), Sv], [tile("#d6d8dc", gem, "#bfe8ff"), Sv], [fillAs("#d6d8dc", star5), Sv]],
-    sets: [[(g, s) => gift(g, s * 0.6, "#1c1c1e", "#e3b45a"), G], [tile("#e3b45a", heart, "#e86a92"), G], [tile("#d6d8dc", star5, "#f2c14e"), Sv]],
-    pulseras: [[tile("#e3b45a", null, ""), G], [tile("#d6d8dc", null, ""), Sv], [fillAs("#e3b45a", heart), G]],
-    dobles: [[tile("#e3b45a", heart, "#f28aa8"), G], [tile("#d6d8dc", star5, "#8fb3ff"), Sv]],
-    herramientas: [[tile("#d6d8dc", null, ""), Sv], [tile("#e3b45a", null, ""), G]],
-    todos: [[tile("#e3b45a", heart, "#e86a92"), G], [tile("#d6d8dc", star5, "#f2c14e"), Sv], [tile("#dba08a", gem, "#bfe8ff"), G]],
+    navidad: [(g, s) => ornament(g, s * 0.8, "#d62f36"), fillAs("#f2c14e", star5), (g, s) => { g.strokeStyle = "#cfe3f5"; snowflake(g, s); }],
+    halloween: [pumpkin, (g, s) => ghost(g, s, 0), (g, s) => { g.fillStyle = "#2b1a3a"; bat(g, s, 1.2); }],
+    gotico: [skull, (g, s) => rose(g, s, "#1d1a1f", "#4a0f19"), (g, s) => crescent(g, s, "#d9d3c4")],
+    playa: [(g, s) => shell(g, s, "#f6c6b0"), (g, s) => starfish(g, s, "#f39a5b"), (g, s) => fish(g, s, "#2ec4c4", "#ffffff", 0)],
+    flores: [(g, s) => daisy(g, s, "#ffffff", "#f6c445"), (g, s) => daisy(g, s, "#f4a6bd", "#fff3b0"), leaf],
+    musica: [noteIcon("#6d4ad1", false), noteIcon("#d52b1e", true), noteIcon("#0038a8", false)],
+    circo: [balloonIcon("#e63946"), balloonIcon("#2a9d8f"), fillAs("#f2c14e", star5)],
+    animales: [fillAs("#3a2f2b", paw), fillAs("#ef6f8a", heart), fillAs("#a5673f", paw)],
+    deportes: [soccer, basketball, tennis],
+    arte: ["#ef476f", "#ffd166", "#06d6a0", "#118ab2"].map((c) => (g, s) => paintDrop(g, s * 0.75, c, 0, 1)),
+    "charms-colgantes": [fillAs("#d64560", heart), fillAs("#e3b45a", star5), fillAs("#bfe8ff", (g, s) => gem(g, s * 0.8, "#bfe8ff"))],
+    oro: [tile("#e3b45a", heart, "#e86a92"), tile("#e3b45a", star5, "#ffffff"), fillAs("#e3b45a", star5)],
+    plata: [tile("#d6d8dc", heart, "#e86a92"), tile("#d6d8dc", gem, "#bfe8ff"), fillAs("#d6d8dc", star5)],
+    sets: [(g, s) => gift(g, s * 0.6, "#1c1c1e", "#e3b45a"), tile("#e3b45a", heart, "#e86a92"), tile("#d6d8dc", star5, "#f2c14e")],
+    pulseras: [tile("#e3b45a", null, ""), tile("#d6d8dc", null, ""), fillAs("#e3b45a", heart)],
+    dobles: [tile("#e3b45a", heart, "#f28aa8"), tile("#d6d8dc", star5, "#8fb3ff")],
+    herramientas: [tile("#d6d8dc", null, ""), tile("#e3b45a", null, "")],
+    todos: [tile("#e3b45a", heart, "#e86a92"), tile("#d6d8dc", star5, "#f2c14e"), tile("#dba08a", gem, "#bfe8ff")],
   };
   const iconCache = new Map(), ICON_S = 9, ICON_BOX = 36, ICON_RES = 3;
   function iconSprites(slug) {
     const key = ICONS[slug] ? slug : "todos";
-    if (!iconCache.has(key)) iconCache.set(key, ICONS[key].map(([draw, metal], i) => {
-      const c = document.createElement("canvas"); c.width = c.height = ICON_BOX * ICON_RES;
-      const x = c.getContext("2d"); x.setTransform(ICON_RES, 0, 0, ICON_RES, (ICON_BOX / 2) * ICON_RES, (ICON_BOX / 2) * ICON_RES);
-      charm(x, "icon", -14, -14, 28, 28, (g) => draw(g, ICON_S), metal, 1.5, false);
-      return c;
+    if (!iconCache.has(key)) iconCache.set(key, ICONS[key].map((draw, i) => {
+      return stamp(`icon-${key}-${i}`, ICON_BOX / 2, (g) => draw(g, ICON_S), ICON_RES);
     }));
     return iconCache.get(key);
   }
@@ -692,7 +800,7 @@
     const icons = iconSprites(slug);
     return [
       { n: 7, speed: [90, 160], dir: FAN, gravity: 220, drag: 1.6, life: [0.9, 1.3],
-        init(p) { p.s = rnd(6.5, 8.5); p.rot = rnd(-0.4, 0.4); p.vr = rnd(-1.2, 1.2); p.ic = pick(icons); },
+        init(p) { p.s = rnd(6.5, 8.5); p.rot = rnd(-0.4, 0.4); p.vr = rnd(-1.2, 1.2); p.ic = pick(icons); p.ready = true; },
         draw(g, p) { g.rotate(p.rot); const w = (p.s * ICON_BOX) / ICON_S; g.drawImage(p.ic, -w / 2, -w / 2, w, w); } },
       { n: 6, speed: [40, 120], dir: ALL, gravity: 20, drag: 2.5, life: [0.5, 0.9],
         init(p) { p.s = rnd(2, 3.5); p.c = pick(["#e3b45a", "#fff2c4", "#c4c6ca"]); },
@@ -748,7 +856,7 @@
     g.globalAlpha = fade * (SUBTLE ? SUBTLE.alpha : 1);
     g.translate(p.x, p.y);
     g.scale(pop, pop);
-    p.L.draw(g, p);
+    paintParticle(g, p);
     g.restore();
   }
 
@@ -817,44 +925,6 @@
   const clamp01 = (t) => Math.max(0, Math.min(1, t));
   const ease = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
 
-  // Charm look: a character is drawn off screen, then put back with a polished metal rim around its outline and
-  // a soft enamel shine, so every scene looks like the charms in the store. box = bx, by, bw, bh in the
-  // current coordinates (must contain the whole drawing). metal: "gold" or "silver".
-  const charmBufs = new Map();
-  const CHARM_METALS = { gold: ["#f5d77e", "#c48f2a", "#e6bd58", "#93641a"], silver: ["#d3d9df", "#7b848e", "#b4bcc4", "#56606a"] };
-  function charm(g, key, bx, by, bw, bh, draw, metal = "silver", rim = 1.8, glintAt) {
-    const m = g.getTransform(), res = Math.min(3, Math.max(0.5, Math.hypot(m.a, m.b)));
-    const pad = rim + 2, W = Math.ceil((bw + pad * 2) * res), H = Math.ceil((bh + pad * 2) * res);
-    if (!(W > 1 && H > 1 && W < 2000 && H < 2000)) { draw(g); return; }
-    let b = charmBufs.get(key);
-    if (!b || b.a.width < W || b.a.height < H) {
-      const cw = Math.max(W, b ? b.a.width : 0), ch = Math.max(H, b ? b.a.height : 0);
-      const mk = () => Object.assign(document.createElement("canvas"), { width: cw, height: ch });
-      const a = mk(), o = mk(); b = { a, o, ag: a.getContext("2d"), og: o.getContext("2d") }; charmBufs.set(key, b);
-    }
-    const { ag, og } = b, rp = rim * res;
-    ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, W + 2, H + 2);
-    ag.globalAlpha = 1; ag.globalCompositeOperation = "source-over";
-    ag.setTransform(res, 0, 0, res, (pad - bx) * res, (pad - by) * res);
-    ag.save(); draw(ag); ag.restore();
-    og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = "source-over"; og.clearRect(0, 0, W + 2, H + 2);
-    for (let i = 0; i < 12; i++) { const a = (i * TAU) / 12; og.drawImage(b.a, 0, 0, W, H, Math.cos(a) * rp, Math.sin(a) * rp, W, H); }
-    og.globalCompositeOperation = "source-in";
-    const mg = og.createLinearGradient(0, 0, W * 0.3, H);
-    CHARM_METALS[metal].forEach((c, i) => mg.addColorStop([0, 0.42, 0.58, 1][i], c));
-    og.fillStyle = mg; og.fillRect(0, 0, W, H);
-    og.globalCompositeOperation = "source-over"; og.drawImage(b.a, 0, 0, W, H, 0, 0, W, H);
-    og.globalCompositeOperation = "source-atop";
-    const sh = og.createLinearGradient(0, 0, W * 0.7, H * 0.7);
-    sh.addColorStop(0, "rgba(255,255,255,.28)"); sh.addColorStop(0.45, "rgba(255,255,255,0)");
-    og.fillStyle = sh; og.fillRect(0, 0, W, H);
-    og.globalCompositeOperation = "source-over";
-    g.drawImage(b.o, 0, 0, W, H, bx - pad, by - pad, W / res, H / res);
-    if (glintAt !== false) charmPoint(g, glintAt ? glintAt[0] : bx + bw * 0.32, glintAt ? glintAt[1] : by + bh * 0.28);
-  }
-  // remembers where a charm is on screen, for the glint when the scene settles
-  function charmPoint(g, x, y) { if (!sc) return; const p = g.getTransform().transformPoint(new DOMPoint(x, y)); sc.pts.push([p.x, p.y]); }
-
   // --- Sets: a gift in the corner shaking harder and harder, as if about to burst open ---
   function sceneSets() {
     return {
@@ -869,20 +939,20 @@
         const rise = ease(E.t / 0.5); // pops up at the start
         g.save(); g.translate(x + dx, y + (1 - rise) * 60 * E.k); g.rotate(rot);
         g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(0, s * 1.02, s * 1.1, s * 0.12, 0, 0, TAU); g.fill();
-        charm(g, "gift", -s * 1.5, -s * 1.75, s * 3, s * 2.8, (g) => {
+        paint(g, "gift", -s * 1.5, -s * 1.75, s * 3, s * 2.8, (g) => {
           gift(g, s, "#1c1c1e", "#e3b45a", false);
           // light leaking out of the gap under the lid while it shakes
           if (shaking) { g.fillStyle = `rgba(255,230,150,${0.25 + p * 0.6})`; g.fillRect(-s, -s * 0.72 - lift, s * 2, lift + s * 0.04); }
           g.translate(0, -lift); g.rotate(Math.sin(E.t * 38) * amp * 0.02);
           giftLid(g, s, "#1c1c1e", "#e3b45a");
-        }, "gold", 1.8 * E.k);
+        });
         g.restore();
         // sparkles escape near the end of each shake
         if (shaking && p > 0.5 && Math.random() < 0.35) st.sparks.push({ x: x + rnd(-s, s), y: y - s * 0.75, vx: rnd(-40, 40), vy: rnd(-90, -40), a: 0, c: pick(["#e3b45a", "#fff2c4", "#c4c6ca"]) });
         for (let i = st.sparks.length - 1; i >= 0; i--) {
           const q = st.sparks[i]; q.a += E.rdt; if (q.a > 0.8) { st.sparks.splice(i, 1); continue; }
           q.x += q.vx * E.rdt; q.y += q.vy * E.rdt; q.vy += 60 * E.rdt;
-          g.save(); g.globalAlpha = 1 - q.a / 0.8; g.translate(q.x, q.y); g.fillStyle = q.c; sparkle(g, 4 * E.k); g.restore();
+          g.save(); g.globalAlpha = 1 - q.a / 0.8; g.translate(q.x, q.y); twinkle(g, 5 * E.k, q.c); g.restore();
         }
       },
     };
@@ -952,13 +1022,13 @@
       settle: 3.6, // all in bloom
       draw(g, st, E) {
         const k = E.k, bx = E.W - 34 * k, by = E.H - 6 * k;
-        g.fillStyle = "#6f9a46"; g.beginPath(); g.ellipse(bx - 34 * k, by, 64 * k, 9 * k, 0, Math.PI, 0); g.fill();
+        paint(g, "mound", bx - 100 * k, by - 11 * k, 132 * k, 12 * k, (g) => { g.fillStyle = "#7fae4f"; g.beginPath(); g.ellipse(bx - 34 * k, by, 64 * k, 9 * k, 0, Math.PI, 0); g.fill(); });
         plants.forEach((pl, i) => {
           const grow = ease((E.t - pl.d) / 0.9), bloom = ease((E.t - pl.d - 0.8) / 0.8);
           if (grow <= 0) return;
           const sway = Math.sin(E.t * 1.6 + i * 1.3) * 0.05 + pl.lean;
           g.save(); g.translate(bx + pl.x * k, by); g.rotate(sway);
-          charm(g, "plant" + i, -30 * k, -(pl.h + 36) * k, 60 * k, (pl.h + 40) * k, (g) => {
+          paint(g, "plant" + i, -30 * k, -(pl.h + 36) * k, 60 * k, (pl.h + 40) * k, (g) => {
           const h = pl.h * k * grow;
           g.strokeStyle = "#4f8a3a"; g.lineWidth = 2.4 * k; g.lineCap = "round";
           g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(4 * k, -h * 0.5, 0, -h); g.stroke();
@@ -968,7 +1038,7 @@
           g.translate(0, -h);
           const s = 13 * k * Math.max(0.35, grow);
           if (pl.f === "tulip") tulip(g, s, pl.c, bloom); else lily(g, s, pl.c, pl.s2, bloom, pl.sp);
-          }, "silver", 1.6 * k, [0, -(pl.h + 14) * k]);
+          });
           g.restore();
         });
       },
@@ -1026,7 +1096,7 @@
         const k = E.k, s = 32 * k, js = 30 * k, ground = E.H - 8 * k;
         // one turquoise jellyfish floating on the left
         const jx = Math.max(js, 64 * k) + Math.sin(E.t * 0.5) * 10 * k, jy = E.H - 120 * k + Math.sin(E.t * 1.3) * 14 * k;
-        g.save(); g.globalAlpha = ease(E.t / 0.5); g.translate(jx, jy); g.rotate(Math.sin(E.t * 1.1) * 0.12); charm(g, "jelly", -js * 0.85, -js * 0.65, js * 1.7, js * 2.2, (g) => jelly(g, js, E.t, "#2ec4c4"), "silver", 1.8 * k, [-js * 0.25, -js * 0.3]); g.restore();
+        g.save(); g.globalAlpha = ease(E.t / 0.5); g.translate(jx, jy); g.rotate(Math.sin(E.t * 1.1) * 0.12); paint(g, "jelly", -js * 0.85, -js * 0.65, js * 1.7, js * 2.2, (g) => jelly(g, js, E.t, "#2ec4c4")); g.restore();
         // crab: already half on screen, walks across, stops now and then to snap its claws, turns at the edges
         if (st.pause > 0) { st.pause -= E.dt; st.snap += E.dt; }
         else { st.cx += st.dir * 44 * k * E.dt; if (E.t > 2 && Math.random() < E.dt * 0.25) { st.pause = 1.1; st.snap = 0; } }
@@ -1034,105 +1104,61 @@
         if (st.cx > E.W - s * 0.35) st.cx = E.W - s * 0.35; // after a resize, stay partly visible
         g.save(); g.translate(st.cx, ground - s * 0.5);
         g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(0, s * 0.55, s * 0.9, s * 0.1, 0, 0, TAU); g.fill();
-        charm(g, "crab", -s * 1.4, -s * 1.0, s * 2.8, s * 1.6, (g) => crab(g, s, E.t, st.pause <= 0, st.pause > 0 ? st.snap : 0), "gold", 1.8 * k, [-s * 0.2, -s * 0.2]); g.restore();
+        paint(g, "crab", -s * 1.4, -s * 1.0, s * 2.8, s * 1.6, (g) => crab(g, s, E.t, st.pause <= 0, st.pause > 0 ? st.snap : 0)); g.restore();
       },
     };
   }
 
   // --- Animales: a puppy in the bottom-left corner and a kitten in the bottom-right one ---
-  // ---------- charm style: flat enamel cells inside a polished metal rim ----------
-  function metalGrad(g, y0, y1, gold) {
-    const gr = g.createLinearGradient(0, y0, 0, y1);
-    const c = gold ? ["#f5d77e", "#c48f2a", "#e6bd58", "#93641a"] : ["#e9edf1", "#959ea8", "#cdd3d9", "#6b737d"];
-    gr.addColorStop(0, c[0]); gr.addColorStop(0.42, c[1]); gr.addColorStop(0.58, c[2]); gr.addColorStop(1, c[3]);
-    return gr;
-  }
-  // parts: {path(g), c: enamel colour, w: stroke width for line parts, cell: thin metal border, noRim}
-  function enamel(g, parts, rim, metal) {
-    g.lineJoin = "round"; g.lineCap = "round";
-    for (const p of parts) { if (p.noRim) continue; g.beginPath(); p.path(g); g.strokeStyle = metal; g.lineWidth = (p.w || 0) + rim * 2; g.stroke(); if (!p.w) { g.fillStyle = metal; g.fill(); } }
-    for (const p of parts) {
-      g.beginPath(); p.path(g);
-      if (p.w) { g.strokeStyle = p.c; g.lineWidth = p.w; g.stroke(); continue; }
-      g.fillStyle = p.c; g.fill();
-      if (p.cell) { g.strokeStyle = metal; g.lineWidth = rim * 0.75; g.stroke(); }
-    }
-  }
-  function gloss(g, x, y, r, a0, a1, s) { // white enamel shine
-    g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = Math.max(1, s * 0.045); g.lineCap = "round";
-    g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke();
-  }
-  function jumpRing(g, x, y, r, metal, rim) {
-    g.strokeStyle = metal; g.lineWidth = rim * 1.7; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
-  }
-
-  // live: 1 = idle motion on, 0 = settled still pose
-  function charmPug(g, s, t, live) {
-    const rim = Math.max(1.2, s * 0.05), metal = metalGrad(g, -s * 0.9, s * 0.95, true);
-    const wag = Math.sin(t * 12) * 0.25 * live, blink = live > 0.5 && (t % 3.3) < 0.12;
-    const fawn = "#ecc89c", cream = "#f8e6cc", dark = "#3a2f2b";
-    jumpRing(g, 0, -s * 0.74, s * 0.1, metal, rim);
-    const tail = (g) => { g.save(); g.translate(s * 0.42, s * 0.12); g.rotate(wag); g.arc(s * 0.12, -s * 0.05, s * 0.13, Math.PI * 0.9, Math.PI * 2.6); g.restore(); };
-    const ear = (d) => (g) => { g.save(); g.translate(d * s * 0.4, -s * 0.5); g.rotate(d * 0.5); g.moveTo(-s * 0.14, 0); g.lineTo(s * 0.14, 0); g.lineTo(d * s * 0.08, s * 0.22); g.closePath(); g.restore(); };
-    const leg = (d) => (g) => g.roundRect(d * s * 0.28 - s * 0.11, s * 0.48, s * 0.22, s * 0.4, s * 0.1);
-    enamel(g, [
-      { path: tail, c: fawn, w: s * 0.13 },
-      { path: (g) => g.ellipse(0, s * 0.38, s * 0.56, s * 0.48, 0, 0, TAU), c: fawn },
-      { path: (g) => g.ellipse(0, s * 0.45, s * 0.27, s * 0.3, 0, 0, TAU), c: cream, cell: true, noRim: true },
-      { path: leg(-1), c: fawn, cell: true }, { path: leg(1), c: fawn, cell: true },
-      { path: ear(-1), c: dark }, { path: ear(1), c: dark },
-      { path: (g) => g.ellipse(0, -s * 0.22, s * 0.5, s * 0.44, 0, 0, TAU), c: fawn, cell: true },
-      { path: (g) => g.ellipse(0, -s * 0.07, s * 0.3, s * 0.24, 0, 0, TAU), c: dark, cell: true, noRim: true },
-    ], rim, metal);
-    g.strokeStyle = metal; g.lineWidth = rim * 0.7; g.lineCap = "round"; // forehead wrinkles as metal lines
-    [-0.46, -0.39].forEach((y) => { g.beginPath(); g.arc(0, y * s + s * 0.2, s * 0.2, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); });
-    [-1, 1].forEach((d) => {
-      if (blink) { g.strokeStyle = metal; g.lineWidth = rim; g.beginPath(); g.moveTo(d * s * 0.2 - s * 0.08, -s * 0.27); g.lineTo(d * s * 0.2 + s * 0.08, -s * 0.27); g.stroke(); return; }
-      g.fillStyle = "#fff"; g.beginPath(); g.arc(d * s * 0.2, -s * 0.27, s * 0.1, 0, TAU); g.fill();
-      g.strokeStyle = metal; g.lineWidth = rim * 0.75; g.stroke();
-      g.fillStyle = "#2a1d16"; g.beginPath(); g.arc(d * s * 0.21, -s * 0.26, s * 0.065, 0, TAU); g.fill();
-      g.fillStyle = "#fff"; g.beginPath(); g.arc(d * s * 0.18, -s * 0.29, s * 0.022, 0, TAU); g.fill();
+  function puppy(g, s, t) { // a fawn pug with a black mask, folded ears and a curly tail
+    const wiggle = Math.sin(t * 12) * 0.25, tilt = Math.sin(t * 0.7) > 0.6 ? 0.16 : 0, blink = (t % 3.3) < 0.12;
+    g.save(); g.translate(s * 0.42, s * 0.12); g.rotate(wiggle); // curly tail
+    g.strokeStyle = "#d9b183"; g.lineWidth = s * 0.14; g.lineCap = "round";
+    g.beginPath(); g.arc(s * 0.12, -s * 0.05, s * 0.13, Math.PI * 0.9, Math.PI * 2.6); g.stroke(); g.restore();
+    g.fillStyle = "#e3bf92"; g.beginPath(); g.ellipse(0, s * 0.38, s * 0.56, s * 0.48, 0, 0, TAU); g.fill();
+    g.fillStyle = "#f0d6b4"; g.beginPath(); g.ellipse(0, s * 0.45, s * 0.28, s * 0.32, 0, 0, TAU); g.fill();
+    g.fillStyle = "#e3bf92"; [-1, 1].forEach((d) => { g.beginPath(); g.roundRect(d * s * 0.28 - s * 0.11, s * 0.48, s * 0.22, s * 0.4, s * 0.1); g.fill(); });
+    g.fillStyle = "#3a2e28"; [-1, 1].forEach((d) => { g.beginPath(); g.ellipse(d * s * 0.28, s * 0.86, s * 0.12, s * 0.06, 0, 0, TAU); g.fill(); });
+    g.save(); g.translate(0, -s * 0.22); g.rotate(tilt);
+    g.fillStyle = "#3a2e28"; [-1, 1].forEach((d) => { g.save(); g.translate(d * s * 0.4, -s * 0.28); g.rotate(d * (0.5 + Math.sin(t * 12) * 0.05)); g.beginPath(); g.moveTo(-s * 0.13, 0); g.lineTo(s * 0.13, 0); g.lineTo(d * s * 0.08, s * 0.2); g.closePath(); g.fill(); g.restore(); });
+    g.fillStyle = "#e3bf92"; g.beginPath(); g.ellipse(0, 0, s * 0.5, s * 0.44, 0, 0, TAU); g.fill();
+    g.strokeStyle = "rgba(90,60,40,.45)"; g.lineWidth = Math.max(1, s * 0.04); // forehead wrinkles
+    [-0.24, -0.17].forEach((y) => { g.beginPath(); g.arc(0, y * s + s * 0.2, s * 0.2, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); });
+    g.fillStyle = "#3a2e28"; g.beginPath(); g.ellipse(0, s * 0.15, s * 0.3, s * 0.24, 0, 0, TAU); g.fill(); // black mask
+    [-1, 1].forEach((d) => { // big round eyes
+      if (blink) { g.fillStyle = "#1c1c1e"; g.fillRect(d * s * 0.2 - s * 0.08, -s * 0.05, s * 0.16, s * 0.03); return; }
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(d * s * 0.2, -s * 0.05, s * 0.1, 0, TAU); g.fill();
+      g.fillStyle = "#2a1d16"; g.beginPath(); g.arc(d * s * 0.21, -s * 0.04, s * 0.07, 0, TAU); g.fill();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(d * s * 0.18, -s * 0.07, s * 0.025, 0, TAU); g.fill();
     });
-    g.fillStyle = "#1e1a19"; g.beginPath(); g.ellipse(0, -s * 0.13, s * 0.08, s * 0.05, 0, 0, TAU); g.fill();
-    g.fillStyle = "#ef7d95"; g.beginPath(); g.ellipse(0, s * 0.06 + Math.max(0, Math.sin(t * 6)) * s * 0.03 * live, s * 0.06, s * 0.08, 0, 0, TAU); g.fill();
-    g.strokeStyle = metal; g.lineWidth = rim * 0.6; g.stroke();
-    gloss(g, 0, -s * 0.22, s * 0.38, Math.PI * 1.12, Math.PI * 1.42, s);
-    gloss(g, 0, s * 0.38, s * 0.46, Math.PI * 0.62, Math.PI * 0.82, s);
+    g.fillStyle = "#111"; g.beginPath(); g.ellipse(0, s * 0.09, s * 0.08, s * 0.05, 0, 0, TAU); g.fill();
+    g.strokeStyle = "#111"; g.lineWidth = Math.max(1, s * 0.035);
+    g.beginPath(); g.moveTo(0, s * 0.14); g.lineTo(0, s * 0.2); g.moveTo(-s * 0.1, s * 0.24); g.quadraticCurveTo(0, s * 0.18, s * 0.1, s * 0.24); g.stroke();
+    g.fillStyle = "#ef6f8a"; g.beginPath(); g.ellipse(0, s * 0.28 + Math.max(0, Math.sin(t * 6)) * s * 0.03, s * 0.06, s * 0.08, 0, 0, TAU); g.fill();
+    g.restore();
   }
-
-  function charmCat(g, s, t, live) {
-    const rim = Math.max(1.2, s * 0.05), metal = metalGrad(g, -s * 0.9, s * 0.95, false);
-    const swish = Math.sin(t * 2.2) * 0.5 * live, blink = live > 0.5 && ((t + 1.4) % 4.1) < 0.12;
-    const black = "#24212a", soft = "#3b3644", pink = "#f0a9bb", green = "#4fd16a";
-    jumpRing(g, 0, -s * 0.62, s * 0.1, metal, rim);
-    const tail = (g) => { g.moveTo(-s * 0.45, s * 0.75); g.bezierCurveTo(-s * 0.95, s * 0.65, -s * 0.95 + swish * s * 0.3, s * 0.15, -s * 0.65 + swish * s * 0.4, -s * 0.1); };
-    const ear = (d, inner) => (g) => { g.save(); g.translate(d * s * 0.3, -s * 0.4); g.rotate(d * 0.15); const f = inner ? 0.55 : 1;
-      g.moveTo(-s * 0.13 * f, s * 0.08); g.lineTo(d * s * 0.03 * f, -s * 0.28 * f); g.lineTo(s * 0.13 * f, s * 0.08); g.closePath(); g.restore(); };
-    const paw = (d) => (g) => g.ellipse(d * s * 0.17, s * 0.86, s * 0.12, s * 0.07, 0, 0, TAU);
-    enamel(g, [
-      { path: tail, c: black, w: s * 0.13 },
-      { path: (g) => { g.moveTo(-s * 0.42, s * 0.88); g.quadraticCurveTo(-s * 0.5, s * 0.05, 0, s * 0.02); g.quadraticCurveTo(s * 0.5, s * 0.05, s * 0.42, s * 0.88); g.closePath(); }, c: black },
-      { path: (g) => g.ellipse(0, s * 0.5, s * 0.19, s * 0.28, 0, 0, TAU), c: soft, cell: true, noRim: true },
-      { path: paw(-1), c: soft, cell: true }, { path: paw(1), c: soft, cell: true },
-      { path: ear(-1), c: black }, { path: ear(1), c: black },
-      { path: ear(-1, true), c: pink, noRim: true }, { path: ear(1, true), c: pink, noRim: true },
-      { path: (g) => g.ellipse(0, -s * 0.18, s * 0.42, s * 0.36, 0, 0, TAU), c: black, cell: true },
-      { path: (g) => g.ellipse(0, -s * 0.04, s * 0.19, s * 0.13, 0, 0, TAU), c: soft, cell: true, noRim: true },
-    ], rim, metal);
+  function kitten(g, s, t) {
+    const swish = Math.sin(t * 2.2) * 0.5, blink = ((t + 1.4) % 4.1) < 0.12, twitch = (t % 2.7) < 0.15 ? 0.25 : 0;
+    g.save(); g.translate(-s * 0.45, s * 0.75); // tail curling up behind
+    g.strokeStyle = "#262229"; g.lineWidth = s * 0.14; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-s * 0.5, -s * 0.1, -s * 0.5 + swish * s * 0.3, -s * 0.6, -s * 0.2 + swish * s * 0.4, -s * 0.85); g.stroke(); g.restore();
+    g.fillStyle = "#1f1c22"; g.beginPath(); g.moveTo(-s * 0.42, s * 0.88); g.quadraticCurveTo(-s * 0.5, s * 0.05, 0, s * 0.02); g.quadraticCurveTo(s * 0.5, s * 0.05, s * 0.42, s * 0.88); g.closePath(); g.fill();
+    g.fillStyle = "#2e2a32"; g.beginPath(); g.ellipse(0, s * 0.5, s * 0.2, s * 0.3, 0, 0, TAU); g.fill();
+    [-1, 1].forEach((d) => { g.fillStyle = "#2e2a32"; g.beginPath(); g.ellipse(d * s * 0.17, s * 0.86, s * 0.12, s * 0.07, 0, 0, TAU); g.fill(); });
+    g.save(); g.translate(0, -s * 0.18);
+    g.fillStyle = "#1f1c22";
+    [-1, 1].forEach((d) => { g.save(); g.translate(d * s * 0.3, -s * 0.22); g.rotate(d * (0.15 + (d > 0 ? twitch : 0))); g.beginPath(); g.moveTo(-s * 0.13, s * 0.08); g.lineTo(d * s * 0.03, -s * 0.28); g.lineTo(s * 0.13, s * 0.08); g.closePath(); g.fill(); g.restore(); });
+    g.beginPath(); g.ellipse(0, 0, s * 0.42, s * 0.36, 0, 0, TAU); g.fill();
+    g.fillStyle = "#2e2a32"; g.beginPath(); g.ellipse(0, s * 0.14, s * 0.2, s * 0.14, 0, 0, TAU); g.fill();
     [-1, 1].forEach((d) => {
-      if (blink) { g.strokeStyle = green; g.lineWidth = rim; g.beginPath(); g.arc(d * s * 0.16, -s * 0.22, s * 0.06, 0.2, Math.PI - 0.2); g.stroke(); return; }
-      g.fillStyle = green; g.beginPath(); g.ellipse(d * s * 0.16, -s * 0.22, s * 0.085, s * 0.095, 0, 0, TAU); g.fill();
-      g.strokeStyle = metal; g.lineWidth = rim * 0.75; g.stroke();
-      g.fillStyle = "#111"; g.beginPath(); g.ellipse(d * s * 0.16, -s * 0.22, s * 0.025, s * 0.075, 0, 0, TAU); g.fill();
-      g.fillStyle = "#fff"; g.beginPath(); g.arc(d * s * 0.14, -s * 0.25, s * 0.018, 0, TAU); g.fill();
+      if (blink) { g.strokeStyle = "#4fd16a"; g.lineWidth = 1.2; g.beginPath(); g.arc(d * s * 0.16, -s * 0.04, s * 0.06, 0.2, Math.PI - 0.2); g.stroke(); }
+      else { g.fillStyle = "#4fd16a"; g.beginPath(); g.ellipse(d * s * 0.16, -s * 0.04, s * 0.08, s * 0.09, 0, 0, TAU); g.fill(); g.fillStyle = "#111"; g.beginPath(); g.ellipse(d * s * 0.16, -s * 0.04, s * 0.025, s * 0.075, 0, 0, TAU); g.fill(); }
     });
-    g.fillStyle = pink; g.beginPath(); g.moveTo(-s * 0.05, -s * 0.1); g.lineTo(s * 0.05, -s * 0.1); g.lineTo(0, -s * 0.04); g.closePath(); g.fill();
-    g.strokeStyle = metal; g.lineWidth = Math.max(0.8, rim * 0.55); // whiskers as metal wire
-    [-1, 1].forEach((d) => [0, 0.06].forEach((y) => { g.beginPath(); g.moveTo(d * s * 0.12, s * (-0.04 + y)); g.lineTo(d * s * 0.5, s * (-0.1 + y * 2)); g.stroke(); }));
-    gloss(g, 0, -s * 0.18, s * 0.33, Math.PI * 1.12, Math.PI * 1.42, s);
-    gloss(g, 0, s * 0.45, s * 0.36, Math.PI * 0.6, Math.PI * 0.8, s);
+    g.fillStyle = "#f2a5b8"; g.beginPath(); g.moveTo(-s * 0.05, s * 0.08); g.lineTo(s * 0.05, s * 0.08); g.lineTo(0, s * 0.14); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 0.8;
+    [-1, 1].forEach((d) => [0, 0.06].forEach((y) => { g.beginPath(); g.moveTo(d * s * 0.12, s * (0.14 + y)); g.lineTo(d * s * 0.5, s * (0.08 + y * 2)); g.stroke(); }));
+    g.restore();
   }
-
   function sceneAnimales() { // the charms pop up, wobble on their feet like a dropped toy, then settle
     return {
       settle: 4.5,
@@ -1143,8 +1169,8 @@
         g.fillStyle = "rgba(0,0,0,.10)";
         g.beginPath(); g.ellipse(58 * k, E.H - 6 * k, s * 0.7, s * 0.09, 0, 0, TAU); g.fill();
         g.beginPath(); g.ellipse(E.W - 58 * k, E.H - 6 * k, s * 0.55, s * 0.09, 0, 0, TAU); g.fill();
-        g.save(); g.translate(58 * k, E.H - 6 * k + up(0.2)); g.rotate(wob(0.2)); g.translate(0, -s * 0.9); charmPug(g, s, t, E.live); charmPoint(g, -s * 0.3, -s * 0.5); g.restore();
-        g.save(); g.translate(E.W - 58 * k, E.H - 6 * k + up(0.45)); g.rotate(wob(0.45)); g.translate(0, -s * 0.88); charmCat(g, s, t, E.live); charmPoint(g, s * 0.28, -s * 0.42); g.restore();
+        g.save(); g.translate(58 * k, E.H - 6 * k + up(0.2)); g.rotate(wob(0.2)); g.translate(0, -s * 0.9); paint(g, "pug", -s * 0.8, -s * 0.85, s * 1.75, s * 1.85, (g) => puppy(g, s, t)); g.restore();
+        g.save(); g.translate(E.W - 58 * k, E.H - 6 * k + up(0.45)); g.rotate(wob(0.45)); g.translate(0, -s * 0.88); paint(g, "kitten", -s * 1.2, -s * 0.85, s * 1.85, s * 1.85, (g) => kitten(g, s, t)); g.restore();
       },
     };
   }
@@ -1176,10 +1202,8 @@
     g.fillStyle = "#fff"; [-1, 1].forEach((d) => { g.beginPath(); g.arc(d * s * 0.1, s * 0.22, s * 0.075, 0, TAU); g.fill(); });
     g.fillStyle = "#c33"; [-1, 1].forEach((d) => { g.beginPath(); g.arc(d * s * 0.1, s * 0.23, s * 0.035, 0, TAU); g.fill(); });
   }
-  function cobweb(g, r, a) { // quarter web in a bottom-right corner (drawn around 0,0 = the corner), in silver wire
-    for (const [c, w] of [[`rgba(107,115,125,${0.5 * a})`, 1.5], [`rgba(240,243,246,${a})`, 0.6]]) { g.strokeStyle = c; g.lineWidth = w; cobwebLines(g, r); }
-  }
-  function cobwebLines(g, r) {
+  function cobweb(g, r) { // quarter web in a bottom-right corner (drawn around 0,0 = the corner)
+    g.strokeStyle = "#5a6c9c"; g.lineWidth = 1.5;
     const n = 6;
     for (let i = 0; i <= n; i++) { const t = Math.PI + (i / n) * Math.PI / 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(t) * r, Math.sin(t) * r); g.stroke(); }
     for (let k = 1; k <= 4; k++) {
@@ -1329,7 +1353,7 @@
       init(st) { st.phase = "wait"; st.x = 0; st.y = 0; st.dir = -1; st.timer = 0; st.web = 0; },
       draw(g, st, E) {
         const k = E.k, s = 13 * k, ground = E.H - 10 * k, corner = E.W - 34 * k, c = E.circle();
-        if (st.web > 0 || st.phase === "walk" || st.phase === "patrol" || st.phase === "idle") { st.web = Math.min(1, st.web + E.dt); g.save(); g.translate(E.W, E.H); cobweb(g, 125 * k, st.web); g.restore(); }
+        if (st.web > 0 || st.phase === "walk" || st.phase === "patrol" || st.phase === "idle") { st.web = Math.min(1, st.web + E.dt); g.save(); g.translate(E.W, E.H); g.globalAlpha = st.web * 0.75; paint(g, "web", -128 * k, -128 * k, 128 * k, 128 * k, (g) => cobweb(g, 125 * k)); g.restore(); }
         if (st.phase === "wait" && E.t > 0.5) {
           st.phase = "jump"; st.timer = 0;
           st.from = c ? [c.x, c.y + c.r] : [E.W * 0.6, -20];
@@ -1356,7 +1380,7 @@
         if (st.phase === "wait") return;
         g.save(); g.translate(st.x, st.y); g.rotate(rot);
         if (st.phase !== "jump") { g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(0, s * 0.62, s * 1.1, s * 0.12, 0, 0, TAU); g.fill(); }
-        charm(g, "spider", -s * 1.6, -s * 1.0, s * 3.2, s * 1.9, (g) => spider(g, s, walk, tuck), "silver", 1.5 * k, [-s * 0.2, -s * 0.35]); g.restore();
+        paint(g, "spider", -s * 1.6, -s * 1.0, s * 3.2, s * 1.9, (g) => spider(g, s, walk, tuck)); g.restore();
       },
     };
   }
@@ -1393,19 +1417,19 @@
           const n = Math.floor(ct / period), p = (ct % period) / period, b = sports[Math.floor(n / 2)], bs = (b === tennis ? 10 : 14) * k;
           const hgt = 4 * p * (1 - p) * hMax, squash = p < 0.08 ? 1 - (0.08 - p) * 3 : p > 0.92 ? 1 - (p - 0.92) * 3 : 1;
           g.fillStyle = "rgba(0,0,0,.14)"; g.beginPath(); g.ellipse(x, ground + 2, bs * (1.1 - (hgt / hMax) * 0.5), bs * 0.16, 0, 0, TAU); g.fill();
-          g.save(); g.translate(x, ground - bs - hgt); g.scale(1 / squash, squash); g.translate(0, (1 - squash) * bs); g.rotate(E.t * 5); charm(g, "ball", -bs * 1.3, -bs * 1.3, bs * 2.6, bs * 2.6, (g) => b(g, bs), "gold", 1.6 * k); g.restore();
+          g.save(); g.translate(x, ground - bs - hgt); g.scale(1 / squash, squash); g.translate(0, (1 - squash) * bs); g.rotate(E.t * 5); paint(g, "ball", -bs * 1.3, -bs * 1.3, bs * 2.6, bs * 2.6, (g) => b(g, bs)); g.restore();
           return;
         }
         // motorsport: a waving checkered flag, and an F1 car races across the bottom under it
         const mt = ct - ballTime, show = Math.min(easeBack(mt / 0.35), clamp01((motor - mt) / 0.3));
         g.save(); g.translate(x - 4 * k, ground - 58 * k); g.scale(show, show); g.rotate(Math.sin(E.t * 6) * 0.14 - 0.05);
-        const fs = 24 * k; charm(g, "flag", -fs * 0.3, -fs * 1.45, fs * 2.1, fs * 2.5, (g) => checkeredFlag(g, fs, E.t), "silver", 1.6 * k, [fs * 0.5, -fs * 0.8]); g.restore();
+        const fs = 24 * k; paint(g, "flag", -fs * 0.3, -fs * 1.45, fs * 2.1, fs * 2.5, (g) => checkeredFlag(g, fs, E.t)); g.restore();
         const cs = 17 * k, cx = E.W + 60 * k - Math.max(0, mt - 0.45) * 900 * k;
         if (cx > -80 * k && cx < E.W + 70 * k) {
           g.strokeStyle = "rgba(120,120,130,.45)"; g.lineWidth = 1.5; g.lineCap = "round"; // speed lines
           for (let i = 0; i < 3; i++) { const y = ground - cs * (0.3 + i * 0.22); g.beginPath(); g.moveTo(cx + cs * 2.1, y); g.lineTo(cx + cs * (3 + i * 0.6), y); g.stroke(); }
           g.fillStyle = "rgba(0,0,0,.14)"; g.beginPath(); g.ellipse(cx, ground + 1, cs * 1.8, cs * 0.12, 0, 0, TAU); g.fill();
-          g.save(); g.translate(cx, ground); g.scale(-1, 1); charm(g, "car", -cs * 1.75, -cs * 1.25, cs * 3.8, cs * 1.35, (g) => f1car(g, cs, E.t), "silver", 1.6 * k); g.restore();
+          g.save(); g.translate(cx, ground); g.scale(-1, 1); paint(g, "car", -cs * 1.75, -cs * 1.25, cs * 3.8, cs * 1.35, (g) => f1car(g, cs, E.t)); g.restore();
         }
       },
     };
@@ -1444,12 +1468,12 @@
         const ride = c < 0.5 ? 0 : c < 1.9 ? ease((c - 0.5) / 1.4) : c < 4 ? 1 : c < 5.4 ? 1 - ease((c - 4) / 1.4) : 0;
         g.save(); g.translate(x0, y0 + (1 - appear) * 140 * k);
         g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(w / 2, 0, w * 0.55, h * 0.04, 0, 0, TAU); g.fill();
-        charm(g, "tent", -4 * k, -h - 4 * k, w + 8 * k, h + 8 * k, (g) => circusTent(g, w, h, open, E.t), "gold", 1.8 * k, [w * 0.3, -h * 0.6]); g.restore();
+        paint(g, "tent", -4 * k, -h - 4 * k, w + 8 * k, h + 8 * k, (g) => circusTent(g, w, h, open, E.t)); g.restore();
         if (c > 0.35 && c < 5.75) {
           const rx = lerp(mid, out, ride), moving = (c > 0.5 && c < 1.9) || (c > 4 && c < 5.4);
           const ws = 15 * k, spin = (st.spin = (st.spin || 0) + (moving ? (c < 3 ? -1 : 1) * E.dt * 9 : Math.sin(E.t * 3) * E.dt * 2));
           const rock = moving ? 0 : Math.sin(E.t * 3) * 0.07;
-          g.save(); g.translate(rx, y0); g.rotate(rock); charm(g, "clown", -44 * k, -98 * k, 62 * k, 101 * k, (g) => clownRider(g, 11 * k, ws, E.t, spin), "silver", 1.6 * k, [-6 * k, -50 * k]); g.restore();
+          g.save(); g.translate(rx, y0); g.rotate(rock); paint(g, "clown", -44 * k, -98 * k, 62 * k, 101 * k, (g) => clownRider(g, 11 * k, ws, E.t, spin)); g.restore();
         }
       },
     };
@@ -1473,16 +1497,18 @@
           const r = c.r + 2, N = 5, bw = (2 * r) / N;
           const pts = []; for (let i = 0; i < N; i++) { const y = c.y - r + (i + 0.5) * bw; pts.push(i % 2 ? [c.x + r * 1.05, y] : [c.x - r * 1.05, y], i % 2 ? [c.x - r * 1.05, y] : [c.x + r * 1.05, y]); }
           const total = pts.length - 1, head = pr * total;
-          g.save(); g.globalAlpha = fadeP; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.clip();
+          g.save(); g.globalAlpha = fadeP;
+          paint(g, "bubble", c.x - r, c.y - r, r * 2, r * 2, (g) => { g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.clip();
           g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = bw * 1.35;
           for (let i = 0; i < total && i < head; i++) {
             const f = Math.min(1, head - i), [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
             g.strokeStyle = RING[Math.floor(i / 2) % RING.length];
             g.beginPath(); g.moveTo(x0, y0); g.lineTo(lerp(x0, x1, f), lerp(y0, y1, f)); g.stroke();
           }
+          });
           g.restore();
           if (pr < 1) { const i = Math.floor(head), f = head - i, [x0, y0] = pts[i], [x1, y1] = pts[Math.min(total, i + 1)];
-            g.save(); g.translate(lerp(x0, x1, f), lerp(y0, y1, f)); brush(g, 18 * k, RING[Math.floor(i / 2) % RING.length]); g.restore(); }
+            g.save(); g.translate(lerp(x0, x1, f), lerp(y0, y1, f)); const bs = 18 * k; paint(g, "brush", -bs * 0.4, -bs * 1.7, bs * 2, bs * 2, (g) => brush(g, bs, RING[Math.floor(i / 2) % RING.length])); g.restore(); }
           if (pr >= 1 && !st.dripped) { st.dripped = true;
             for (let i = 0; i < 4; i++) { const dx = (i - 1.5) * r * 0.38 + rnd(-4, 4), dy = Math.sqrt(Math.max(0, r * r - dx * dx));
               st.drips.push({ x: c.x + dx, y: c.y + dy - 2, vy: 0, age: -i * 0.15 - 0.2, col: RING[(i * 2 + 1) % RING.length] }); } }
@@ -1497,15 +1523,15 @@
         }
         // easel in the corner
         const cyc = 8, ct = E.t % cyc, pal = palettes[Math.floor(E.t / cyc) % palettes.length];
-        const paint = clamp01((ct - 0.4) / 5.2), fade = ct > 7.3 ? 1 - (ct - 7.3) / 0.7 : 1;
+        const done = clamp01((ct - 0.4) / 5.2), fade = ct > 7.3 ? 1 - (ct - 7.3) / 0.7 : 1;
         const s = 50 * k, ex = E.W - 66 * k, ey = E.H - s * 1.1 - 6 * k, appear = ease(E.t / 0.5);
         g.save(); g.translate(ex, ey + (1 - appear) * 120 * k);
         g.fillStyle = "rgba(0,0,0,.1)"; g.beginPath(); g.ellipse(0, s * 1.12, s * 0.9, s * 0.1, 0, 0, TAU); g.fill();
         g.globalAlpha = 1;
-        charm(g, "easel", -s * 1.0, -s * 1.5, s * 2.3, s * 2.7, (g) => {
-          const tip = easelArt(g, s, paint * fade, pal);
+        paint(g, "easel", -s * 1.0, -s * 1.5, s * 2.3, s * 2.7, (g) => {
+          const tip = easelArt(g, s, done * fade, pal);
           if (tip && ct < 5.7) { g.save(); g.translate(tip[0], tip[1] + Math.sin(E.t * 18) * 2); brush(g, 19 * k, pal.flower); g.restore(); }
-        }, "gold", 1.8 * k, [-s * 0.3, -s * 0.5]);
+        });
         g.restore();
       },
     };
@@ -1532,13 +1558,13 @@
         // flag on a pole just left of the harp, partly behind it
         const fx = hx - 30 * k, fy = hy - hh * 0.62;
         g.save(); g.globalAlpha = 0.9;
-        charm(g, "flag", fx - 3 * k, fy - 6 * k, 36 * k, hy - fy + 8 * k, (g) => {
+        paint(g, "flag", fx - 3 * k, fy - 6 * k, 36 * k, hy - fy + 8 * k, (g) => {
           g.save(); g.translate(fx, fy); paraguayFlag(g, 30 * k, 19 * k, E.t); g.restore();
           g.strokeStyle = "#8a7560"; g.lineWidth = 1.5; g.lineCap = "round"; g.beginPath(); g.moveTo(fx, fy - 3 * k); g.lineTo(fx, hy); g.stroke();
-        }, "silver", 1.4 * k, [fx + 8 * k, fy + 5 * k]);
+        });
         g.restore();
         g.save(); g.translate(hx, hy);
-        charm(g, "harp", -hw * 0.15, -hh - hw * 0.15, hw * 1.3, hh + hw * 0.3, (g) => harp(g, hw, hh, st.plucks, E.t), "gold", 1.8 * k, [hw * 0.25, -hh * 0.75]);
+        paint(g, "harp", -hw * 0.15, -hh - hw * 0.15, hw * 1.3, hh + hw * 0.3, (g) => harp(g, hw, hh, st.plucks, E.t));
         g.restore();
         g.restore();
         // sound waves from the harp
@@ -1550,7 +1576,7 @@
         for (let i = st.notes.length - 1; i >= 0; i--) {
           const n = st.notes[i]; n.age += E.rdt; if (n.age > 2) { st.notes.splice(i, 1); continue; }
           g.save(); g.globalAlpha = Math.min(1, (2 - n.age) / 0.6); g.translate(n.x - n.age * 26 * k + Math.sin(n.age * 5) * 6, n.y - n.age * 55 * k + off);
-          g.fillStyle = g.strokeStyle = n.c; note(g, 8 * k, n.d); g.restore();
+          putStamp(g, stamp(`note${n.d ? 2 : 1}${n.c}`, 18, (x) => { x.fillStyle = x.strokeStyle = n.c; note(x, 10, n.d); }), 18 * 0.9 * k); g.restore();
         }
         // the category circle vibrates, with rings around it
         st.shake *= Math.exp(-5 * E.rdt);
@@ -1722,6 +1748,7 @@
         };
         const links = [];
         for (let u = 0, i = 0; u < head; u += gap, i++) links.push([...at(u), i]);
+        paint(g, "chain", c.x - rx - 26 * k, c.y - rx * 0.6 - 6 * k, (rx + 26 * k) * 2, rx * 1.2 + 118 * k, (g) => {
         // back half first (only where it peeks out beside the bubble), then the front half over the bubble
         links.forEach(([x, y, a, depth, i]) => { if (depth >= 0) return; if (Math.hypot(x - c.x, y - c.y) < c.r - 1) return;
           g.save(); g.globalAlpha = 0.75; chainLinkAt(g, x, y, a, i, 3 * k); g.restore(); });
@@ -1730,7 +1757,8 @@
         const [hx, hy, , hd] = at(head);
         if (hd < 0 && Math.hypot(hx - c.x, hy - c.y) < c.r - 1) return; // charm is behind the bubble right now
         g.save(); g.translate(hx, hy); g.rotate(pDrop > 0 ? -swing : 0); const sc = ease(E.t / 0.3); g.scale(sc, sc);
-        hangingCharm(g, 15 * k, E.t < 4.2 ? E.t : 0); charmPoint(g, -15 * k * 0.3, 15 * k * 0.7); g.restore(); // the shine stops off the charm
+        hangingCharm(g, 15 * k, E.t < 4.2 ? E.t : 0); g.restore(); // the shine stops off the charm
+        });
       },
     };
   }
@@ -1754,7 +1782,7 @@
           g.fillStyle = `rgba(190,215,185,${0.32 * (1 - f) * Math.min(1, f * 5)})`;
           g.beginPath(); g.arc(p.x + Math.sin(p.age * 2.5 + p.ph) * 8 * k, -38 * k - f * 80 * k, p.r * (1 + f * 1.6), 0, TAU); g.fill();
         }
-        const cs0 = 37 * k; charm(g, "cauldron", -cs0 * 0.7, -cs0 * 1.25, cs0 * 1.4, cs0 * 1.3, (g) => cauldron(g, cs0, E.t), "silver", 1.6 * k); g.restore();
+        const cs0 = 37 * k; paint(g, "cauldron", -cs0 * 0.7, -cs0 * 1.25, cs0 * 1.4, cs0 * 1.3, (g) => cauldron(g, cs0, E.t)); g.restore();
         // cat: sits by the cauldron, then walks the bottom edge right to left and comes back in from the right
         const cat = st.cat, home = E.W - 150 * k, cs = 17 * k;
         if (cat.x === null) cat.x = home;
@@ -1764,7 +1792,7 @@
           if (cat.back && cat.x <= home) { cat.x = home; cat.back = false; cat.mode = "sit"; cat.timer = 0; } }
         g.save(); g.translate(cat.x, ground - cs * 0.7 + (1 - pop) * 80 * k); g.scale(-1, 1);
         g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(0, cs * 0.72, cs * 0.9, cs * 0.1, 0, 0, TAU); g.fill();
-        charm(g, "cat", -cs * 1.3, -cs * 1.05, cs * 2.75, cs * 1.85, (g) => blackCat(g, cs, E.t, cat.mode === "walk"), "silver", 1.4 * k, [cs * 0.6, -cs * 0.5]); g.restore();
+        paint(g, "cat", -cs * 1.3, -cs * 1.05, cs * 2.75, cs * 1.85, (g) => blackCat(g, cs, E.t, cat.mode === "walk")); g.restore();
         // bat → witch → corner
         const c = E.circle();
         if (!st.from) st.from = c ? [c.x, c.y] : [E.W / 2, 140];
@@ -1776,7 +1804,7 @@
           const bx = lerp(st.from[0], morph[0], e) + Math.sin(p * 9) * 18 * k, by = lerp(st.from[1], morph[1], e) - Math.sin(p * Math.PI) * 30 * k;
           bs = lerp(0.4, 1.7, p) * (1 - clamp01((E.t - tBat) / tMorph));
           wx = bx; wy = by; ws = clamp01((E.t - tBat) / tMorph);
-          if (bs > 0.02) { g.save(); g.translate(bx, by); g.fillStyle = "#2a2230"; bat(g, 12 * k * bs, E.t * 18); g.restore(); }
+          if (bs > 0.02) { g.save(); g.translate(bx, by); g.scale(bs, bs); const bw = 12 * k; paint(g, "bat", -bw * 2.2, -bw * 1.5, bw * 4.4, bw * 3, (g) => { g.fillStyle = "#2a2230"; bat(g, bw, E.t * 18); }); g.restore(); }
           if (E.t > tBat && !st.poofed) { st.poofed = true; for (let i = 0; i < 14; i++) st.puffs.push({ x: bx, y: by, vx: rnd(-90, 90), vy: rnd(-90, 60), age: 0, c: pick(["#b48ad8", "#7cc36b", "#e3b45a"]), star: Math.random() < 0.5 }); }
         } else {
           const p = clamp01((E.t - tBat - tMorph) / tFly), e = ease(p), q = 1 - e;
@@ -1794,11 +1822,11 @@
           const p = arr[i]; p.age += E.rdt; if (p.age > 0.9) { arr.splice(i, 1); continue; }
           if (p.vx !== undefined) { p.x += p.vx * E.rdt; p.y += p.vy * E.rdt; p.vx *= 0.94; p.vy *= 0.94; }
           g.save(); g.globalAlpha = 1 - p.age / 0.9; g.translate(p.x, p.y); g.fillStyle = p.c;
-          if (p.star !== false) sparkle(g, 4 * k); else { g.beginPath(); g.arc(0, 0, 7 * k * (1 + p.age), 0, TAU); g.fill(); }
+          if (p.star !== false) twinkle(g, 5 * k, p.c); else { g.beginPath(); g.arc(0, 0, 7 * k * (1 + p.age), 0, TAU); g.fill(); }
           g.restore();
         }
         if (ws > 0) { const s2 = 23 * k; g.save(); g.translate(wx, wy); g.scale(wdir * ws, ws);
-          charm(g, "witch", -s2 * 2.15, -s2 * 1.9, s2 * 3.65, s2 * 2.65, (g) => witch(g, s2, E.t), "silver", 1.6 * k, [0, -s2 * 0.9]); g.restore(); }
+          paint(g, "witch", -s2 * 2.15, -s2 * 1.9, s2 * 3.65, s2 * 2.65, (g) => witch(g, s2, E.t)); g.restore(); }
       },
     };
   }
@@ -1847,8 +1875,7 @@
             const a = Math.min(1, f.age / 0.6, (f.life - f.age) / 0.8);
             const x = c.x + f.x * (c.r + 55 * k) + Math.sin(E.t * 1.2 + f.ph) * 8 * k, y = c.y + f.y * (c.r + 45 * k);
             g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(f.rot);
-            const lw = Math.max(1.2, f.sz * 0.16); // silver wire flakes
-            g.strokeStyle = "#7d8690"; snowflake(g, f.sz, lw + 1.4); g.strokeStyle = "#f2f5f8"; snowflake(g, f.sz, lw * 0.6); g.restore();
+            flake(g, f.sz * 1.15); g.restore();
           }
         }
         // sleigh ride
@@ -1863,14 +1890,14 @@
         if (p < 1 && Math.random() < E.dt * 30) st.trail.push({ x: x - Math.cos(ang) * s * 1.1 + rnd(-4, 4) * k, y: y - Math.sin(ang) * s * 1.1 + rnd(-4, 4) * k, age: 0, sz: rnd(3, 5.5) * k, rot: rnd(0, TAU) });
         for (let i = st.trail.length - 1; i >= 0; i--) {
           const t = st.trail[i]; t.age += E.rdt; if (t.age > 0.9) { st.trail.splice(i, 1); continue; }
-          const sz = t.sz * (1 - t.age * 0.5), lw = Math.max(0.8, sz * 0.16); // silver-wire flake, like the ones around the circle
+          const sz = t.sz * (1 - t.age * 0.5); // a little flake, like the ones around the circle
           g.save(); g.globalAlpha = 1 - t.age / 0.9; g.translate(t.x, t.y + t.age * 14); g.rotate(t.rot + t.age * 1.5);
-          g.strokeStyle = "#7d8690"; snowflake(g, sz, lw + 1.1); g.strokeStyle = "#f2f5f8"; snowflake(g, sz, lw * 0.6); g.restore();
+          flake(g, sz * 1.15); g.restore();
         }
         const grow = ease((E.t - 0.05) / 0.4);
         if (grow <= 0) return;
         g.save(); g.translate(x, y); g.rotate(ang); g.scale(grow, -grow); g.translate(0, -s * 0.6); // runners against the wall (upright on the bottom)
-        charm(g, "sleigh", -s * 1.2, -s * 1.5, s * 4.9, s * 2.25, (g) => sleigh(g, s, E.t, p < 1), "gold", 1.6 * k, [s * 0.2, -s * 0.6]); g.restore();
+        paint(g, "sleigh", -s * 1.2, -s * 1.5, s * 4.9, s * 2.25, (g) => sleigh(g, s, E.t, p < 1)); g.restore();
       },
     };
   }
@@ -1925,7 +1952,7 @@
       g.save(); g.globalAlpha = alpha * Math.min(1, p.age / 1.2);
       g.translate(p.x + Math.sin(bg.t * 0.6 + p.sw) * p.sway, p.y);
       if (p.ic) { g.rotate(p.rot); const w = (p.s * ICON_BOX) / ICON_S; g.drawImage(p.ic, -w / 2, -w / 2, w, w); }
-      else p.L.draw(g, p);
+      else paintParticle(g, p);
       g.restore();
     }
     bg.raf = requestAnimationFrame(bgFrame);
@@ -1940,7 +1967,7 @@
     const cv = document.createElement("canvas");
     cv.className = "scene-layer"; cv.setAttribute("aria-hidden", "true");
     document.body.appendChild(cv);
-    sc = { slug, def: S[slug](), st: {}, cv, g: cv.getContext("2d"), t: 0, rt: 0, last: 0, pts: [], idle: false, circle: opts.circle || (() => null) };
+    sc = { slug, def: S[slug](), st: {}, cv, g: cv.getContext("2d"), t: 0, rt: 0, last: 0, idle: false, circle: opts.circle || (() => null) };
     sizeScene();
     addEventListener("resize", sizeScene);
     addEventListener("scroll", wakeScene, { passive: true });
@@ -1954,7 +1981,7 @@
     removeEventListener("resize", sizeScene);
     removeEventListener("scroll", wakeScene);
     sc.cv.width = sc.cv.height = 0; sc.cv.remove();
-    sc = null; charmBufs.clear();
+    sc = null; paintBufs.clear();
   }
   function sizeScene() {
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -1984,22 +2011,9 @@
     const set = sc.def.settle, T = typeof set === "function" ? set(sc.st, sceneEnv(0)) : set ?? Infinity;
     sc.T = T;
     const nt = sc.rt < T ? sc.rt : T + SETTLE_D * (1 - Math.exp(-(sc.rt - T) / SETTLE_D)), dt = nt - sc.t;
-    sc.t = nt; sc.pts = [];
+    sc.t = nt;
     sc.g.clearRect(0, 0, sc.W, sc.H);
     sc.g.save(); sc.def.draw(sc.g, sc.st, sceneEnv(dt, rdt)); sc.g.restore();
-    // once settled, each charm catches the light: a sparkle on it, one after another
-    const gt = sc.rt - T - 0.45;
-    if (gt > 0 && gt < 3) {
-      const g = sc.g, k = sc.W < 640 ? 0.72 : 1;
-      sc.pts.forEach(([x, y], i) => {
-        const u = (gt - i * 0.22) / 0.7; if (u <= 0 || u >= 1) return;
-        const r = Math.sin(u * Math.PI) * 9 * k * sc.dpr;
-        g.save(); g.setTransform(1, 0, 0, 1, x, y); g.rotate(u * 0.8);
-        g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.arc(0, 0, r * 0.5, 0, TAU); g.fill();
-        g.fillStyle = "#fff"; sparkle(g, r); g.strokeStyle = "rgba(190,150,60,.55)"; g.lineWidth = 0.8 * sc.dpr; g.stroke();
-        g.restore();
-      });
-    }
     const ms = performance.now() - t0; sceneStats.frames++; sceneStats.total += ms; sceneStats.max = Math.max(sceneStats.max, ms);
     if (sc.rt > T + 4) { sc.idle = true; return; } // at rest: no more frames until a scroll or resize
     sc.raf = requestAnimationFrame(sceneFrame);
