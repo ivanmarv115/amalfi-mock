@@ -11,7 +11,8 @@
   // or ?p=uniforme (every category: a few small painted icons of its theme plus gold sparkles), or ?p=ninguna
   // (no particles at all, only the corner scenes). Default: current.
   const variant = (new URLSearchParams(location.search).get("p") || "").toLowerCase();
-  const BG = variant === "fondo-sutil" ? "sutil" : variant === "fondo-uniforme" ? "uniforme" : null; // background examples
+  const SOLO = variant.startsWith("solo-fondo-"); // background only: no corner scene, nothing on the bubble
+  const BG = /^(solo-)?fondo-sutil$/.test(variant) ? "sutil" : /^(solo-)?fondo-uniforme$/.test(variant) ? "uniforme" : null; // background examples
   const SUBTLE = variant === "sutil" ? { n: 0.4, size: 0.75, speed: 0.6, life: 0.75, alpha: 0.8 } : null;
 
   // ---------- watercolour look ----------
@@ -1963,7 +1964,7 @@
     bgFor(slug);
     if (sc && sc.slug === slug) return; // same category re-rendered: keep it playing
     stopScene();
-    if (!slug || !S[slug] || reduceMotion) return;
+    if (!slug || !S[slug] || reduceMotion || SOLO) return;
     const cv = document.createElement("canvas");
     cv.className = "scene-layer"; cv.setAttribute("aria-hidden", "true");
     document.body.appendChild(cv);
