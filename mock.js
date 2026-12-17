@@ -169,6 +169,10 @@
 
   function viewHome() {
     $("#view").innerHTML = `
+      <section class="banner" aria-hidden="true">
+        <video src="img/banner-playa.mp4?v=3" poster="img/banner-playa.jpg?v=3" muted loop playsinline preload="auto"></video>
+      </section>
+
       <section class="hero">
         <div class="hero-text">
           <span class="hero-kicker">Navidad en Amalfi</span>
@@ -220,6 +224,9 @@
     // Sample bracelet on the home page: a few real charms in the middle.
     const demo = Object.fromEntries(PRODUCTS.filter((p) => p.face && p.variants[0].color === "plata").slice(0, 4)
       .map((p, k) => [7 + k, { pid: p.id, img: photoOf(p, "plata"), face: p.face, color: "plata", name: p.name }]));
+    // Beach banner: a silent loop. With "reduce motion" on, it stays on its first frame.
+    const banner = $(".banner video");
+    if (banner && !matchMedia("(prefers-reduced-motion: reduce)").matches) { banner.autoplay = true; banner.play().catch(() => {}); }
     Builder.mount($("#home-builder"), { compact: true, slots: demo, metals: METALS, onLinkClick: () => (location.hash = "#/arma") });
   }
 

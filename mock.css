@@ -259,6 +259,10 @@ button, input, textarea { font: inherit; color: inherit; }
 .arch .photo.real { width: 100%; height: 100%; border-radius: inherit; }
 .photo-tag { position: absolute; top: 8px; right: 8px; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; background: rgba(255,255,255,.85); color: var(--muted); padding: 3px 7px; }
 
+.banner { margin: 8px 0 28px; aspect-ratio: 16 / 9; overflow: hidden; background: #6fb6c9; }
+.banner video { width: 100%; height: 100%; object-fit: cover; display: block; } /* the whole frame: the charms and logo reach its edges */
+@media (max-width: 720px) { .banner { margin: 4px 0 22px; } }
+
 .hero { display: grid; grid-template-columns: 1fr 1.2fr; background: #1d1819; color: #fff; margin: 8px 0 56px; min-height: 340px; }
 .hero-text { padding: 44px 40px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 .hero-kicker { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #e8c9ce; }
