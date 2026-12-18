@@ -359,6 +359,8 @@
   }
   // Example for Jazmín: ?menu=blanco keeps the home menu and categories solid white instead of frosted.
   if (new URLSearchParams(location.search).get("menu") === "blanco") document.body.classList.add("menu-white");
+  // ?banner=abajo: the earlier layout, the banner under the categories instead of on top.
+  if (new URLSearchParams(location.search).get("banner") === "abajo") { document.body.classList.add("banner-below"); $(".cats-wrap").after($(".banner")); }
   // Home: the frosted menu turns solid white once the page (not the banner) is behind it.
   const pastBanner = () => document.body.classList.toggle("past-banner", document.body.classList.contains("home") && $("#view").getBoundingClientRect().top < $(".header").offsetHeight);
   addEventListener("scroll", pastBanner, { passive: true }); addEventListener("resize", pastBanner);
