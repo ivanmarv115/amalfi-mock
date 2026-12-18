@@ -259,9 +259,26 @@ button, input, textarea { font: inherit; color: inherit; }
 .arch .photo.real { width: 100%; height: 100%; border-radius: inherit; }
 .photo-tag { position: absolute; top: 8px; right: 8px; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; background: rgba(255,255,255,.85); color: var(--muted); padding: 3px 7px; }
 
-.banner { margin: 8px 0 28px; aspect-ratio: 16 / 9; overflow: hidden; background: #6fb6c9; }
-.banner video { width: 100%; height: 100%; object-fit: cover; display: block; } /* the whole frame: the charms and logo reach its edges */
-@media (max-width: 720px) { .banner { margin: 4px 0 22px; } }
+/* Beach banner (home only): first thing on the page, full width. It stays put (sticky, at the very back) while the
+   menu, categories and page scroll up over it; their white backdrops below cover it. 21:9 on desktop trims a little
+   sky and sand, the logo and charms stay in frame; phones show the whole 16:9 frame. */
+.banner { display: none; position: sticky; top: 0; z-index: -2; aspect-ratio: 21 / 9; overflow: hidden; background: #6fb6c9; }
+body.home .banner { display: block; }
+.banner video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 66%; display: block; }
+@media (max-width: 720px) { .banner { aspect-ratio: 16 / 9; } .banner video { object-position: 50% 50%; } }
+body.home .header-top .logo { visibility: hidden; } /* the banner already shows the logo */
+body.home .header-top { padding-top: 10px; padding-bottom: 0; }
+/* White backdrops (full width) behind the categories and page, at z-index -1: they cover the banner (-2) but stay
+   under the background-animation layer (-1, added later in the page), so those options still show. */
+.cats-wrap::before, .main::before { content: ""; position: absolute; inset: 0; background: var(--white); z-index: -1;
+  box-shadow: 0 0 0 100vmax var(--white); clip-path: inset(0 -100vmax); } /* a shadow widens it to the screen edges without making the page scroll sideways */
+.main { position: relative; }
+/* Home: the menu and categories are frosted glass (?menu=blanco keeps them solid white, the other example), so the banner shows through as they slide over it. */
+body.home:not(.menu-white) .header { background: rgba(255,255,255,.42); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); border-bottom-color: rgba(255,255,255,.35); }
+body.home:not(.menu-white) .cats-wrap { max-width: none; }
+body.home:not(.menu-white) .cats-wrap::before { background: rgba(255,255,255,.42); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); box-shadow: none; clip-path: none; }
+body.home:not(.menu-white).past-banner .header { background: var(--white); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--line); } /* over the page itself */
+body.home .cat-name { color: var(--ink); } /* labels a shade darker to read over the video */
 
 .hero { display: grid; grid-template-columns: 1fr 1.2fr; background: #1d1819; color: #fff; margin: 8px 0 56px; min-height: 340px; }
 .hero-text { padding: 44px 40px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }

@@ -169,10 +169,6 @@
 
   function viewHome() {
     $("#view").innerHTML = `
-      <section class="banner" aria-hidden="true">
-        <video src="img/banner-playa.mp4?v=3" poster="img/banner-playa.jpg?v=3" muted loop playsinline preload="auto"></video>
-      </section>
-
       <section class="hero">
         <div class="hero-text">
           <span class="hero-kicker">Navidad en Amalfi</span>
@@ -224,9 +220,10 @@
     // Sample bracelet on the home page: a few real charms in the middle.
     const demo = Object.fromEntries(PRODUCTS.filter((p) => p.face && p.variants[0].color === "plata").slice(0, 4)
       .map((p, k) => [7 + k, { pid: p.id, img: photoOf(p, "plata"), face: p.face, color: "plata", name: p.name }]));
-    // Beach banner: a silent loop. With "reduce motion" on, it stays on its first frame.
+    // Beach banner on top (body.home shows it and hides the header logo). With "reduce motion" on, it stays on its first frame.
+    document.body.classList.add("home");
     const banner = $(".banner video");
-    if (banner && !matchMedia("(prefers-reduced-motion: reduce)").matches) { banner.autoplay = true; banner.play().catch(() => {}); }
+    if (banner && !matchMedia("(prefers-reduced-motion: reduce)").matches) banner.play().catch(() => {});
     Builder.mount($("#home-builder"), { compact: true, slots: demo, metals: METALS, onLinkClick: () => (location.hash = "#/arma") });
   }
 
@@ -332,6 +329,7 @@
     document.querySelectorAll(".nav > a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#/${h}` || (h === "" && a.getAttribute("href") === "#/")));
     const q = $("#search-input").value.trim().toLowerCase();
     afterSwatch = null;
+    document.body.classList.remove("home"); $(".banner video").pause(); // viewHome() turns it back on
 
     if (q) {
       renderCats(null);
@@ -359,6 +357,11 @@
     renderCats(null);
     viewHome();
   }
+  // Example for Jazmín: ?menu=blanco keeps the home menu and categories solid white instead of frosted.
+  if (new URLSearchParams(location.search).get("menu") === "blanco") document.body.classList.add("menu-white");
+  // Home: the frosted menu turns solid white once the page (not the banner) is behind it.
+  const pastBanner = () => document.body.classList.toggle("past-banner", document.body.classList.contains("home") && $("#view").getBoundingClientRect().top < $(".header").offsetHeight);
+  addEventListener("scroll", pastBanner, { passive: true }); addEventListener("resize", pastBanner);
   window.addEventListener("hashchange", () => { $("#search-input").value = ""; route(); window.scrollTo({ top: 0 }); });
 
   // ---------- events (delegated) ----------
