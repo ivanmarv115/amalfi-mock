@@ -386,7 +386,7 @@
     const left = Object.assign(document.createElement("nav"), { className: "nav-split left" }), right = Object.assign(document.createElement("nav"), { className: "nav-split right" });
     left.setAttribute("aria-label", "Principal"); right.setAttribute("aria-label", "Más");
     const layout = () => {
-      if (wide.matches) { left.replaceChildren(...links.slice(0, 4)); right.replaceChildren(...links.slice(4), search, cart); top.replaceChildren(left, logo, right); top.classList.add("split"); nav.replaceChildren(); }
+      if (wide.matches) { left.replaceChildren(...links.slice(0, 3)); right.replaceChildren(...links.slice(3), search, cart); top.replaceChildren(left, logo, right); top.classList.add("split"); nav.replaceChildren(); }
       else { top.replaceChildren(search, logo, cart); top.classList.remove("split"); nav.replaceChildren(...links); }
       if (typeof pastBanner === "function") pastBanner();
     };
