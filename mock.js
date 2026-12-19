@@ -394,11 +394,13 @@
   }
   function pastBanner() {
     const b = document.body, full = b.classList.contains("full"), hh = $(".header").offsetHeight;
-    if (full) b.style.setProperty("--cats-h", $(".cats-wrap").offsetHeight + "px"); // the categories sit over the bottom of the video
-    const edge = full ? $(".banner").getBoundingClientRect().bottom : $("#view").getBoundingClientRect().top;
-    b.classList.toggle("past-banner", b.classList.contains("home") && edge < hh + (full ? 1 : 0));
+    const ch = $(".cats-wrap").offsetHeight;
+    if (full) { b.style.setProperty("--cats-h", ch + "px"); b.style.setProperty("--header-h", hh + "px"); } // the categories sit over the bottom of the video, then stick under the menu
+    // Full-screen version: the menu turns white once the categories reach it and stick (the last of the video goes under them).
+    const past = full ? $(".cats-wrap").getBoundingClientRect().top <= hh + 1 : $("#view").getBoundingClientRect().top < hh;
+    b.classList.toggle("past-banner", b.classList.contains("home") && past);
   }
-  addEventListener("scroll", pastBanner, { passive: true }); addEventListener("resize", pastBanner);
+  addEventListener("scroll", pastBanner, { passive: true }); addEventListener("resize", pastBanner); pastBanner();
   window.addEventListener("hashchange", () => { $("#search-input").value = ""; route(); window.scrollTo({ top: 0 }); });
 
   // ---------- events (delegated) ----------

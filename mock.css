@@ -406,7 +406,12 @@ body.full.home .dropdown-menu { color: var(--ink); text-shadow: none; }
 body.full.home.past-banner .header { background: var(--white); border-bottom-color: var(--line); }
 body.full.home .cats-wrap { margin-top: calc(-1 * var(--cats-h, 150px)); z-index: 1; max-width: none; padding-bottom: 14px; }
 body.full.home .cats-wrap::before { display: none; }
-body.full.home .cat-name { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
+body.full.home:not(.past-banner) .cat-name { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
+/* The categories stay with you: they stick right under the menu (on the home page they reach it as the video
+   ends, and turn white along with the menu). z-index 28 keeps them under the scene and burst effects (29). */
+body.full .cats-wrap { position: sticky; top: var(--header-h, 70px); z-index: 28; transition: background-color .25s, border-color .25s; border-bottom: 1px solid transparent; }
+body.full:not(.home) .cats-wrap, body.full.home.past-banner .cats-wrap { background: var(--white); border-bottom-color: var(--line); }
+body.full:not(.home) .header, body.full.home.past-banner .header { border-bottom-color: transparent; }
 /* Split menu, like YSL: links on both sides of a centred logo (desktop; mock.js moves the links into .nav-split). */
 body.full .header-top.split { grid-template-columns: 1fr auto 1fr; max-width: none; padding: 16px 32px 14px; }
 .nav-split { display: flex; align-items: center; gap: 30px; padding: 0; flex-wrap: nowrap; }
