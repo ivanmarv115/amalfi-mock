@@ -409,13 +409,13 @@
     let busy = false, timer = 0, prev = scrollY, lastDir = 0;
     const stop = () => { const b = $(".banner"); return b.offsetHeight - $(".cats-wrap").offsetHeight - $(".header").offsetHeight; }; // where the categories stick
     const active = () => document.body.classList.contains("home") && !document.querySelector("#overlay:not(.hidden), .modal:not(.hidden)");
-    const glide = (to) => {
+    const glide = (to, then) => {
       busy = true;
-      const from = scrollY, t0 = performance.now(), ms = still.matches ? 0 : 480;
+      const from = scrollY, t0 = performance.now(), ms = still.matches ? 0 : 250;
       const step = (now) => {
         const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = 1 - Math.pow(1 - k, 3);
         window.scrollTo({ top: from + (to - from) * e, behavior: "instant" });
-        if (k < 1) requestAnimationFrame(step); else setTimeout(() => { busy = false; }, 120);
+        if (k < 1) requestAnimationFrame(step); else { if (then) then(); setTimeout(() => { busy = false; }, 120); }
       };
       requestAnimationFrame(step);
     };
@@ -442,6 +442,14 @@
       const to = target(dir);
       if (to !== null) { e.preventDefault(); glide(to); }
     });
+    // A link from the video (a category, the menu, the dropdown) first glides down to where the categories meet the
+    // menu, which is exactly how the next page starts, and only then opens it, so it slides instead of jumping.
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href^="#/"]');
+      if (!a || a.getAttribute("href") === "#/" || e.ctrlKey || e.metaKey || e.shiftKey || !active() || busy || scrollY >= stop() - 1) return;
+      e.preventDefault();
+      glide(stop(), () => { location.hash = a.getAttribute("href"); });
+    });
     // Touch, scrollbar and anything else: when scrolling stops halfway, finish the move in the direction it went.
     addEventListener("scroll", () => {
       const y = scrollY; if (y !== prev) lastDir = Math.sign(y - prev); prev = y;
@@ -453,7 +461,8 @@
       }, 140);
     }, { passive: true });
   }
-  window.addEventListener("hashchange", () => { $("#search-input").value = ""; route(); window.scrollTo({ top: 0 }); });
+  // Leaving the home page changes the layout (the video goes away), so the new page starts at the top at once.
+  window.addEventListener("hashchange", () => { const fromHome = document.body.classList.contains("home"); $("#search-input").value = ""; route(); window.scrollTo({ top: 0, behavior: fromHome ? "instant" : "smooth" }); });
 
   // ---------- events (delegated) ----------
   document.addEventListener("click", (e) => {
