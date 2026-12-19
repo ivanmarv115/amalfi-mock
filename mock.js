@@ -224,6 +224,7 @@
     document.body.classList.add("home");
     const banner = $(".banner video");
     if (banner && !matchMedia("(prefers-reduced-motion: reduce)").matches) banner.play().catch(() => {});
+    pastBanner();
     Builder.mount($("#home-builder"), { compact: true, slots: demo, metals: METALS, onLinkClick: () => (location.hash = "#/arma") });
   }
 
@@ -362,7 +363,14 @@
   // ?banner=abajo: the earlier layout, the banner under the categories instead of on top.
   if (new URLSearchParams(location.search).get("banner") === "abajo") { document.body.classList.add("banner-below"); $(".cats-wrap").after($(".banner")); }
   // Home: the frosted menu turns solid white once the page (not the banner) is behind it.
-  const pastBanner = () => document.body.classList.toggle("past-banner", document.body.classList.contains("home") && $("#view").getBoundingClientRect().top < $(".header").offsetHeight);
+  // ?banner=completo: the full-screen, YSL-style example.
+  if (new URLSearchParams(location.search).get("banner") === "completo") document.body.classList.add("full");
+  function pastBanner() {
+    const b = document.body, full = b.classList.contains("full"), hh = $(".header").offsetHeight;
+    if (full) b.style.setProperty("--cats-h", $(".cats-wrap").offsetHeight + "px"); // the categories sit over the bottom of the video
+    const edge = full ? $(".banner").getBoundingClientRect().bottom : $("#view").getBoundingClientRect().top;
+    b.classList.toggle("past-banner", b.classList.contains("home") && edge < hh + (full ? 1 : 0));
+  }
   addEventListener("scroll", pastBanner, { passive: true }); addEventListener("resize", pastBanner);
   window.addEventListener("hashchange", () => { $("#search-input").value = ""; route(); window.scrollTo({ top: 0 }); });
 

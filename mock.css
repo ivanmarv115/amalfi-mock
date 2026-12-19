@@ -276,10 +276,10 @@ body.banner-below .banner { position: static; z-index: auto; margin: 8px 0 28px;
   box-shadow: 0 0 0 100vmax var(--white); clip-path: inset(0 -100vmax); } /* a shadow widens it to the screen edges without making the page scroll sideways */
 .main { position: relative; }
 /* Home: the menu and categories are frosted glass (?menu=blanco keeps them solid white, the other example), so the banner shows through as they slide over it. */
-body.home:not(.menu-white):not(.banner-below) .header { background: rgba(255,255,255,.42); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); border-bottom-color: rgba(255,255,255,.35); }
-body.home:not(.menu-white):not(.banner-below) .cats-wrap { max-width: none; }
-body.home:not(.menu-white):not(.banner-below) .cats-wrap::before { background: rgba(255,255,255,.42); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); box-shadow: none; clip-path: none; }
-body.home:not(.menu-white):not(.banner-below).past-banner .header { background: var(--white); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--line); } /* over the page itself */
+body.home:not(.menu-white):not(.banner-below):not(.full) .header { background: rgba(255,255,255,.42); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); border-bottom-color: rgba(255,255,255,.35); }
+body.home:not(.menu-white):not(.banner-below):not(.full) .cats-wrap { max-width: none; }
+body.home:not(.menu-white):not(.banner-below):not(.full) .cats-wrap::before { background: rgba(255,255,255,.42); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); box-shadow: none; clip-path: none; }
+body.home:not(.menu-white):not(.banner-below):not(.full).past-banner .header { background: var(--white); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--line); } /* over the page itself */
 body.home .cat-name { color: var(--ink); } /* labels a shade darker to read over the video */
 
 .hero { display: grid; grid-template-columns: 1fr 1.2fr; background: #1d1819; color: #fff; margin: 8px 0 56px; min-height: 340px; }
@@ -392,4 +392,27 @@ body.home .cat-name { color: var(--ink); } /* labels a shade darker to read over
   .coll .btn-rect { padding: 11px 10px; font-size: 10.5px; letter-spacing: .1em; min-width: 80%; }
   .pick-grid { grid-template-columns: repeat(3, 1fr); gap: 14px 8px; }
   .bld-count { display: none; }
+}
+
+/* ?banner=completo (YSL-style example): the video fills the first screen; the menu (one row on desktop) and the
+   categories sit on top of it with no background at all, in white. Past the video the menu turns white. */
+body.full.home .banner { position: relative; z-index: auto; aspect-ratio: auto; height: 100vh; height: 100svh; }
+body.full.home .banner video { object-position: 50% 60%; }
+body.full.home .header { position: fixed; top: 0; left: 0; right: 0; background: transparent; border-bottom-color: transparent; transition: background-color .25s, color .25s, border-color .25s; }
+body.full.home:not(.past-banner) .header { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+body.full.home:not(.past-banner) .header .icon-btn { color: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
+body.full.home:not(.past-banner) .nav > a.active, body.full.home:not(.past-banner) .nav > a:hover, body.full.home:not(.past-banner) .dropdown-toggle:hover { border-bottom-color: #fff; }
+body.full.home .dropdown-menu { color: var(--ink); text-shadow: none; }
+body.full.home.past-banner .header { background: var(--white); border-bottom-color: var(--line); }
+body.full.home .cats-wrap { margin-top: calc(-1 * var(--cats-h, 150px)); z-index: 1; max-width: none; padding-bottom: 14px; }
+body.full.home .cats-wrap::before { display: none; }
+body.full.home .cat-name { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
+@media (min-width: 900px) { /* one row, like YSL: search · menu · cart */
+  body.full.home .header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 24px; }
+  body.full.home .header-top { display: contents; }
+  body.full.home .header-top .logo { display: none; }
+  body.full.home #search-toggle { grid-column: 1; grid-row: 1; justify-self: start; }
+  body.full.home .cart-btn { grid-column: 3; grid-row: 1; justify-self: end; }
+  body.full.home .nav { grid-column: 2; grid-row: 1; padding: 10px 0; }
+  body.full.home .search-bar { grid-column: 1 / -1; grid-row: 2; }
 }
