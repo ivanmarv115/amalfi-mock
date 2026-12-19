@@ -93,8 +93,8 @@ window.PRODUCTS = [
     "name": "Charm Corona Navideña",
     "category": "navidad",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-corona-navidena.jpg"
     },
@@ -117,8 +117,8 @@ window.PRODUCTS = [
     "name": "Charm Bastón de Caramelo",
     "category": "navidad",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-baston-de-caramelo.jpg"
     },
@@ -141,8 +141,8 @@ window.PRODUCTS = [
     "name": "Charm Galleta de Jengibre",
     "category": "navidad",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-galleta-de-jengibre.jpg"
     },
@@ -165,8 +165,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Ángel con Perla",
     "category": "navidad",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-angel-con-perla.jpg"
     },
@@ -184,8 +184,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Gorro Navideño",
     "category": "navidad",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-gorro-navideno.jpg"
     },
@@ -203,8 +203,8 @@ window.PRODUCTS = [
     "name": "Charm Flor de Cristal Rojo",
     "category": null,
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-flor-de-cristal-rojo.jpg"
     },
@@ -222,8 +222,8 @@ window.PRODUCTS = [
     "name": "Charm Lazo de Cristal Rosa",
     "category": null,
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-lazo-de-cristal-rosa.jpg"
     },
@@ -241,8 +241,8 @@ window.PRODUCTS = [
     "name": "Charm Reloj Romano",
     "category": null,
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-reloj-romano.jpg"
     },
@@ -260,8 +260,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Reloj de Bolsillo",
     "category": null,
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-reloj-de-bolsillo.jpg"
     },
@@ -279,8 +279,8 @@ window.PRODUCTS = [
     "name": "Charm Mariposa y Corazones de Cristal",
     "category": null,
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-mariposa-y-corazones-de-cristal.jpg"
     },
@@ -303,8 +303,8 @@ window.PRODUCTS = [
     "name": "Charm Mariposa Azul de Cristal",
     "category": null,
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-mariposa-azul-de-cristal.jpg"
     },
@@ -327,8 +327,8 @@ window.PRODUCTS = [
     "name": "Charm Espejo Corazón Durazno",
     "category": null,
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-espejo-corazon-durazno.jpg"
     },
@@ -346,8 +346,8 @@ window.PRODUCTS = [
     "name": "Charm Espejo Corazón Celeste",
     "category": null,
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-espejo-corazon-celeste.jpg"
     },
@@ -365,8 +365,8 @@ window.PRODUCTS = [
     "name": "Charm Corazón con Perla",
     "category": null,
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-corazon-con-perla.jpg"
     },
@@ -384,8 +384,8 @@ window.PRODUCTS = [
     "name": "Charm Conejo de Cristal Verde",
     "category": "animales",
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-conejo-de-cristal-verde.jpg"
     },
@@ -403,8 +403,8 @@ window.PRODUCTS = [
     "name": "Charm Conejo de Cristal Rojo",
     "category": "animales",
     "shape": "link",
-    "price": 33000,
-    "compareAt": 66000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-conejo-de-cristal-rojo.jpg"
     },
@@ -422,8 +422,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Gato Negro con Flores",
     "category": "animales",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-gato-negro-con-flores.jpg"
     },
@@ -441,8 +441,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Gata Blanca con Corazones",
     "category": "animales",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-gata-blanca-con-corazones.jpg"
     },
@@ -460,8 +460,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Gato Negro con Corazones",
     "category": "animales",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-gato-negro-con-corazones.jpg"
     },
@@ -479,8 +479,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Perrito Vaquero",
     "category": "animales",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-perrito-vaquero.jpg"
     },
@@ -498,8 +498,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Gato Vaquero",
     "category": "animales",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-gato-vaquero.jpg"
     },
@@ -517,8 +517,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Gato Caramelo",
     "category": "animales",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-gato-caramelo.jpg"
     },
@@ -536,8 +536,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Grulla de Origami",
     "category": "animales",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-grulla-de-origami.jpg"
     },
@@ -555,8 +555,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Arcoíris",
     "category": null,
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-arcoiris.jpg"
     },
@@ -574,8 +574,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Astronauta",
     "category": null,
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-astronauta.jpg"
     },
@@ -593,8 +593,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Estatua de la Libertad",
     "category": null,
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-estatua-de-la-libertad.jpg"
     },
@@ -612,8 +612,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Torre Eiffel",
     "category": null,
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-torre-eiffel.jpg"
     },
@@ -631,8 +631,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Café para Llevar",
     "category": null,
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-cafe-para-llevar.jpg"
     },
@@ -650,8 +650,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Ángel de Cristal",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-angel-de-cristal.jpg"
     },
@@ -669,8 +669,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Concha de Cristal",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-concha-de-cristal.jpg"
     },
@@ -688,8 +688,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Flor de Cristal Azul",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-flor-de-cristal-azul.jpg"
     },
@@ -707,8 +707,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Corazón de Cristal Celeste",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-corazon-de-cristal-celeste.jpg"
     },
@@ -726,8 +726,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Luna de Cristal Celeste",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-luna-de-cristal-celeste.jpg"
     },
@@ -745,8 +745,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Flor de Cristal Brillante",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-flor-de-cristal-brillante.jpg"
     },
@@ -764,8 +764,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Bola Disco Rosa",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-bola-disco-rosa.jpg"
     },
@@ -783,8 +783,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Luna Rosa",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-luna-rosa.jpg"
     },
@@ -802,8 +802,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Corona Rosa",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-corona-rosa.jpg"
     },
@@ -821,8 +821,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Estrella Rosa",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-estrella-rosa.jpg"
     },
@@ -840,8 +840,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Labial",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-labial.jpg"
     },
@@ -859,8 +859,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Dona Rosa",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-dona-rosa.jpg"
     },
@@ -878,8 +878,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Cerezas",
     "category": "charms-colgantes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-cerezas.jpg"
     },
@@ -897,8 +897,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Banderas de Carrera",
     "category": "deportes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-banderas-de-carrera.jpg"
     },
@@ -916,8 +916,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Camiseta y Pelota de Fútbol",
     "category": "deportes",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-camiseta-y-pelota-de-futbol.jpg"
     },
@@ -935,8 +935,8 @@ window.PRODUCTS = [
     "name": "Charm Doble Estrellas de Cristal",
     "category": "dobles",
     "shape": "double",
-    "price": 52000,
-    "compareAt": 104000,
+    "price": 35000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-doble-estrellas-de-cristal.jpg"
     },
@@ -954,8 +954,8 @@ window.PRODUCTS = [
     "name": "Charm Doble Cereza y Estrella",
     "category": "dobles",
     "shape": "double",
-    "price": 52000,
-    "compareAt": 104000,
+    "price": 35000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-doble-cereza-y-estrella.jpg"
     },
@@ -973,8 +973,8 @@ window.PRODUCTS = [
     "name": "Charm Doble Cadena con Estrella",
     "category": "dobles",
     "shape": "double",
-    "price": 52000,
-    "compareAt": 104000,
+    "price": 35000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-doble-cadena-con-estrella.jpg"
     },
@@ -992,8 +992,8 @@ window.PRODUCTS = [
     "name": "Charm Doble Cadena con Cristal Azul",
     "category": "dobles",
     "shape": "double",
-    "price": 52000,
-    "compareAt": 104000,
+    "price": 35000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-doble-cadena-con-cristal-azul.jpg"
     },
@@ -1011,8 +1011,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Telaraña con Cristal",
     "category": "halloween",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-telarana-con-cristal.jpg"
     },
@@ -1030,8 +1030,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Gato Esqueleto",
     "category": "halloween",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-gato-esqueleto.jpg"
     },
@@ -1049,8 +1049,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Sombrero de Bruja",
     "category": "halloween",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-sombrero-de-bruja.jpg"
     },
@@ -1068,8 +1068,8 @@ window.PRODUCTS = [
     "name": "Charm Rueda de la Fortuna",
     "category": "circo",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-rueda-de-la-fortuna.jpg"
     },
@@ -1092,8 +1092,8 @@ window.PRODUCTS = [
     "name": "Charm Globo Aerostático",
     "category": "circo",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-globo-aerostatico.jpg"
     },
@@ -1116,8 +1116,8 @@ window.PRODUCTS = [
     "name": "Charm Carpa de Circo",
     "category": "circo",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-carpa-de-circo.jpg"
     },
@@ -1140,8 +1140,8 @@ window.PRODUCTS = [
     "name": "Charm Patito Payaso",
     "category": "circo",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-patito-payaso.jpg"
     },
@@ -1164,8 +1164,8 @@ window.PRODUCTS = [
     "name": "Charm Boletería",
     "category": "circo",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-boleteria.jpg"
     },
@@ -1188,8 +1188,8 @@ window.PRODUCTS = [
     "name": "Charm Payaso",
     "category": "circo",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-payaso.jpg"
     },
@@ -1212,8 +1212,8 @@ window.PRODUCTS = [
     "name": "Charm Estrella de Mar Rosa",
     "category": "playa",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-estrella-de-mar-rosa.jpg"
     },
@@ -1236,8 +1236,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Cangrejo",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-cangrejo.jpg"
     },
@@ -1255,8 +1255,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Cangrejo de Cristal Azul",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-cangrejo-de-cristal-azul.jpg"
     },
@@ -1274,8 +1274,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Flamenco",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-flamenco.jpg"
     },
@@ -1293,8 +1293,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Pelota de Playa",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-pelota-de-playa.jpg"
     },
@@ -1312,8 +1312,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Silla de Playa",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-silla-de-playa.jpg"
     },
@@ -1331,8 +1331,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Helado",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-helado.jpg"
     },
@@ -1350,8 +1350,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Sombrilla",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-sombrilla.jpg"
     },
@@ -1369,8 +1369,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Trago Tropical",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-trago-tropical.jpg"
     },
@@ -1388,8 +1388,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Naranja",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-naranja.jpg"
     },
@@ -1407,8 +1407,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Piña",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-pina.jpg"
     },
@@ -1426,8 +1426,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Tortuga y Estrella de Mar",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-tortuga-y-estrella-de-mar.jpg"
     },
@@ -1445,8 +1445,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Pulpo",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-pulpo.jpg"
     },
@@ -1464,8 +1464,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Concha con Perla",
     "category": "playa",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-concha-con-perla.jpg"
     },
@@ -1483,8 +1483,8 @@ window.PRODUCTS = [
     "name": "Pulsera Base Silver 18 eslabones",
     "category": "pulseras",
     "shape": "bracelet",
-    "price": 95000,
-    "compareAt": 190000,
+    "price": 49000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/pulsera-base-plata.jpg"
     },
@@ -1502,8 +1502,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Guitarra Eléctrica",
     "category": "musica",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-guitarra-electrica.jpg"
     },
@@ -1521,8 +1521,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Clave de Sol",
     "category": "musica",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-clave-de-sol.jpg"
     },
@@ -1540,8 +1540,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Teclado y Guitarra",
     "category": "musica",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-teclado-y-guitarra.jpg"
     },
@@ -1559,8 +1559,8 @@ window.PRODUCTS = [
     "name": "Charm Campanillas Blancas",
     "category": "flores",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-campanillas-blancas.jpg"
     },
@@ -1586,8 +1586,8 @@ window.PRODUCTS = [
     "name": "Charm Lirios del Valle",
     "category": "flores",
     "shape": "link",
-    "price": 29000,
-    "compareAt": 58000,
+    "price": 20000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-lirios-del-valle.jpg"
     },
@@ -1613,8 +1613,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Rosa Grabada",
     "category": "flores",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-rosa-grabada.jpg"
     },
@@ -1632,8 +1632,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Tulipán Azul",
     "category": "flores",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-tulipan-azul.jpg"
     },
@@ -1651,8 +1651,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Rosa",
     "category": "flores",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-rosa.jpg"
     },
@@ -1670,8 +1670,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Flor Rosa",
     "category": "flores",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/charm-colgante-flor-rosa.jpg"
     },
@@ -1689,8 +1689,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Ramo de Lirios",
     "category": "flores",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-ramo-de-lirios.jpg"
     },
@@ -1708,8 +1708,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Araña Roja",
     "category": "gotico",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-arana-roja.jpg"
     },
@@ -1727,8 +1727,8 @@ window.PRODUCTS = [
     "name": "Charm Colgante Luna y Estrellas",
     "category": "gotico",
     "shape": "dangle",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/charm-colgante-luna-y-estrellas.jpg"
     },
@@ -1746,8 +1746,8 @@ window.PRODUCTS = [
     "name": "Set Música (3 charms)",
     "category": "sets",
     "shape": "set",
-    "price": 95000,
-    "compareAt": 190000,
+    "price": 59000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/set-musica-3-charms.jpg"
     },
@@ -1765,8 +1765,8 @@ window.PRODUCTS = [
     "name": "Herramienta para abrir eslabones",
     "category": "herramientas",
     "shape": "tool",
-    "price": 35000,
-    "compareAt": 70000,
+    "price": 25000,
+    "compareAt": null,
     "images": {
       "plata": "img/p/herramienta-para-abrir-eslabones.jpg"
     },
@@ -1784,8 +1784,8 @@ window.PRODUCTS = [
     "name": "Pulsera Base Gold 18 eslabones",
     "category": "pulseras",
     "shape": "bracelet",
-    "price": 95000,
-    "compareAt": 190000,
+    "price": 49000,
+    "compareAt": null,
     "images": {
       "oro": "img/p/pulsera-base-oro.jpg"
     },

@@ -39,7 +39,17 @@
     save(); renderCartCount(); renderCart(); refreshStock(p);
   }
   const lines = () => Object.entries(cart).filter(([k]) => byId.has(k.split("|")[0]));
-  const total = () => lines().reduce((s, [k, q]) => s + byId.get(k.split("|")[0]).price * q, 0);
+  const subtotal = () => lines().reduce((s, [k, q]) => s + byId.get(k.split("|")[0]).price * q, 0);
+  // Every 6 charms in the cart make one base bracelet free (a set counts as its 3 charms).
+  const CHARM_COUNT = { link: 1, dangle: 1, double: 1, set: 3 };
+  function gift() {
+    let charms = 0; const bases = [];
+    lines().forEach(([k, q]) => { const p = byId.get(k.split("|")[0]); charms += (CHARM_COUNT[p.shape] || 0) * q; if (p.shape === "bracelet") for (let i = 0; i < q; i++) bases.push(p.price); });
+    bases.sort((a, b) => a - b);
+    const free = Math.min(bases.length, Math.floor(charms / 6));
+    return { free, off: bases.slice(0, free).reduce((s, v) => s + v, 0), need: bases.length > free ? (free + 1) * 6 - charms : 0 };
+  }
+  const total = () => subtotal() - gift().off;
 
   // Product photo for the chosen color (falls back to any photo the product has).
   const photoOf = (p, color) => (p.images && (p.images[color] || Object.values(p.images)[0])) || "";
@@ -273,10 +283,12 @@
 
     function renderSum() {
       const charms = bld.slots.filter(Boolean), BASE = BASES[bld.metal];
-      const sum = BASE.price + charms.reduce((t, s) => t + byId.get(s.pid).price, 0);
+      const free = charms.length >= 6; // with 6 charms the base is a gift
+      const sum = (free ? 0 : BASE.price) + charms.reduce((t, s) => t + byId.get(s.pid).price, 0);
       $("#arma-sum").innerHTML = `
-        <div class="sum-line"><span>Base ${BASE_COLOR[bld.metal]} · ${bld.links} eslabones</span><span>${fmt(BASE.price)}</span></div>
-        <div class="sum-line"><span>${charms.length} ${charms.length === 1 ? "charm" : "charms"}</span><span>${fmt(sum - BASE.price)}</span></div>
+        <div class="sum-line"><span>Base ${BASE_COLOR[bld.metal]} · ${bld.links} eslabones</span><span>${free ? "De regalo" : fmt(BASE.price)}</span></div>
+        <div class="sum-line"><span>${charms.length} ${charms.length === 1 ? "charm" : "charms"}</span><span>${fmt(sum - (free ? 0 : BASE.price))}</span></div>
+        ${free ? "" : `<div class="sum-line"><span>Con ${6 - charms.length} ${6 - charms.length === 1 ? "charm" : "charms"} más, la base es de regalo</span><span></span></div>`}
         <div class="sum-line total"><span>Total</span><span>${fmt(sum)}</span></div>
         <button class="btn-add" id="arma-add" ${left(BASE, bld.metal) <= 0 ? "disabled" : ""}>${left(BASE, bld.metal) <= 0 ? "Base agotada en este color" : "Añadir al carrito"}</button>`;
       $("#arma-add").onclick = addBuild;
@@ -547,7 +559,10 @@
     $("#cart-total").textContent = fmt(total());
     $("#checkout").disabled = ls.length === 0;
     if (!ls.length) { $("#cart-items").innerHTML = `<p class="empty">Tu carrito está vacío.</p>`; return; }
-    $("#cart-items").innerHTML = (builds.length ? `<p class="promo">Incluye ${builds.length === 1 ? "1 pulsera armada" : `${builds.length} pulseras armadas`}: el orden de los charms va en tu mensaje.</p>` : "") + ls.map(([k, q]) => {
+    const g = gift();
+    const giftLine = (g.off ? `<p class="promo">${g.free === 1 ? "Pulsera de regalo" : `${g.free} pulseras de regalo`} por cada 6 charms: −${fmt(g.off)}</p>` : "")
+      + (g.need ? `<p class="promo">Sumá ${g.need === 1 ? "1 charm más" : `${g.need} charms más`} y tu pulsera es de regalo.</p>` : "");
+    $("#cart-items").innerHTML = giftLine + (builds.length ? `<p class="promo">Incluye ${builds.length === 1 ? "1 pulsera armada" : `${builds.length} pulseras armadas`}: el orden de los charms va en tu mensaje.</p>` : "") + ls.map(([k, q]) => {
       const [id, color] = k.split("|");
       const p = byId.get(id);
       return `<div class="line">
@@ -587,6 +602,7 @@
         return `• ${q} × ${p.name} (${COLORS[color]}) — ${fmt(p.price * q)}`;
       }),
       ...(builds.length ? ["", ...builds.map((b, i) => `Pulsera armada ${i + 1}: ${b}`)] : []),
+      ...(gift().off ? ["", `Pulsera de regalo por cada 6 charms: −${fmt(gift().off)}`] : []),
       "", `Total: ${fmt(total())}`,
       ...(name ? [`Nombre: ${name}`] : []),
     ].join("\n");
