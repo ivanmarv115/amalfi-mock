@@ -371,13 +371,13 @@
     renderCats(null);
     viewHome();
   }
-  // Example for Jazmín: ?menu=blanco keeps the home menu and categories solid white instead of frosted.
-  if (new URLSearchParams(location.search).get("menu") === "blanco") document.body.classList.add("menu-white");
-  // ?banner=abajo: the earlier layout, the banner under the categories instead of on top.
-  if (new URLSearchParams(location.search).get("banner") === "abajo") { document.body.classList.add("banner-below"); $(".cats-wrap").after($(".banner")); }
-  // Home: the frosted menu turns solid white once the page (not the banner) is behind it.
-  // ?banner=completo: the full-screen, YSL-style example.
-  if (new URLSearchParams(location.search).get("banner") === "completo") document.body.classList.add("full");
+  // Home layout. The default is the full-screen, YSL-style one; the earlier examples stay reachable by link:
+  // ?banner=vidrio (frosted menu over a shorter banner), ?menu=blanco (the same with a solid white menu) and
+  // ?banner=abajo (the banner under the categories). ?banner=completo still opens the default.
+  const opt = new URLSearchParams(location.search), layout = opt.get("menu") === "blanco" ? "blanco" : opt.get("banner");
+  if (layout === "blanco") document.body.classList.add("menu-white");
+  else if (layout === "abajo") { document.body.classList.add("banner-below"); $(".cats-wrap").after($(".banner")); }
+  else if (layout !== "vidrio") document.body.classList.add("full");
   // Full-screen version: on desktop the links sit on both sides of a centred logo (like YSL); on phones the usual
   // search · logo · cart row with the links underneath.
   if (document.body.classList.contains("full")) {
@@ -411,7 +411,7 @@
     const active = () => document.body.classList.contains("home") && !document.querySelector("#overlay:not(.hidden), .modal:not(.hidden)");
     const glide = (to) => {
       busy = true;
-      const from = scrollY, t0 = performance.now(), ms = still.matches ? 0 : 650;
+      const from = scrollY, t0 = performance.now(), ms = still.matches ? 0 : 480;
       const step = (now) => {
         const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = 1 - Math.pow(1 - k, 3);
         window.scrollTo({ top: from + (to - from) * e, behavior: "instant" });
