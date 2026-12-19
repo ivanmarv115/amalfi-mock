@@ -343,7 +343,8 @@
     document.querySelectorAll(".nav > a, .nav-split > a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#/${h}` || (h === "" && a.getAttribute("href") === "#/")));
     const q = $("#search-input").value.trim().toLowerCase();
     afterSwatch = null;
-    document.body.classList.remove("home"); $(".banner video").pause(); // viewHome() turns it back on
+    // viewHome() turns these back on. While a page opened from the video glides into place, the video stays (see below).
+    if (!document.body.dataset.leaving) { document.body.classList.remove("home"); $(".banner video").pause(); }
 
     if (q) {
       renderCats(null);
@@ -448,7 +449,17 @@
       const a = e.target.closest('a[href^="#/"]');
       if (!a || a.getAttribute("href") === "#/" || e.ctrlKey || e.metaKey || e.shiftKey || !active() || busy || scrollY >= stop() - 1) return;
       e.preventDefault();
-      glide(stop(), () => { location.hash = a.getAttribute("href"); });
+      // The new page renders at once under the video and slides up with it; once the categories meet the menu the
+      // video is dropped and the page sits at its top, which looks the same.
+      const b = document.body;
+      b.dataset.leaving = "1";
+      location.hash = a.getAttribute("href");
+      glide(stop(), () => {
+        delete b.dataset.leaving;
+        if (location.hash === "#/" || location.hash === "") return; // went back home meanwhile
+        b.classList.remove("home"); $(".banner video").pause();
+        window.scrollTo({ top: 0, behavior: "instant" }); pastBanner();
+      });
     });
     // Touch, scrollbar and anything else: when scrolling stops halfway, finish the move in the direction it went.
     addEventListener("scroll", () => {
@@ -462,7 +473,7 @@
     }, { passive: true });
   }
   // Leaving the home page changes the layout (the video goes away), so the new page starts at the top at once.
-  window.addEventListener("hashchange", () => { const fromHome = document.body.classList.contains("home"); $("#search-input").value = ""; route(); window.scrollTo({ top: 0, behavior: fromHome ? "instant" : "smooth" }); });
+  window.addEventListener("hashchange", () => { const fromHome = document.body.classList.contains("home"); $("#search-input").value = ""; route(); if (!document.body.dataset.leaving) window.scrollTo({ top: 0, behavior: fromHome ? "instant" : "smooth" }); });
 
   // ---------- events (delegated) ----------
   document.addEventListener("click", (e) => {
