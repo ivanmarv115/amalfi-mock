@@ -46,12 +46,12 @@ button, input, textarea { font: inherit; color: inherit; }
 .search-bar input:focus { border-color: var(--ink); }
 
 .nav { display: flex; justify-content: center; gap: 34px; padding: 10px 24px 14px; flex-wrap: wrap; }
-.nav > a, .dropdown-toggle {
+.nav > a, .nav-split > a, .dropdown-toggle {
   font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-weight: 500;
   background: none; border: 0; padding: 4px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
   border-bottom: 1px solid transparent;
 }
-.nav > a:hover, .dropdown-toggle:hover, .nav > a.active { border-bottom-color: var(--ink); }
+.nav > a:hover, .nav-split > a:hover, .dropdown-toggle:hover, .nav > a.active, .nav-split > a.active { border-bottom-color: var(--ink); }
 .dropdown { position: relative; }
 .dropdown-menu {
   position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 10px;
@@ -65,10 +65,10 @@ button, input, textarea { font: inherit; color: inherit; }
 .dropdown-menu a:hover { background: var(--accent-soft); color: var(--accent); }
 
 /* ---- Category circles ---- */
-.cats-wrap { position: relative; max-width: 1600px; margin: 0 auto; padding: 18px 44px 6px; }
+.cats-wrap { position: relative; max-width: none; margin: 0 auto; padding: 18px 44px 6px; }
 .cats { display: flex; gap: 22px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; padding: 4px 2px 10px; }
 .cats::-webkit-scrollbar { display: none; }
-.cat { flex: 0 0 auto; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; }
+.cat { flex: 0 0 auto; width: var(--cat-w, 92px); display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; }
 .cat-img {
   width: 84px; height: 84px; border-radius: 50%; background: var(--tile); overflow: hidden;
   display: flex; align-items: center; justify-content: center; border: 2px solid transparent;
@@ -111,7 +111,7 @@ button, input, textarea { font: inherit; color: inherit; }
   .cats-wrap { padding: 12px 0 2px; }
   .cats-arrow { display: none; }
   .cats { gap: 12px; padding: 4px 14px 8px; }
-  .cat { width: 74px; }
+  .cat { width: var(--cat-w, 74px); }
   .cat-img { width: 66px; height: 66px; }
   .cat-name { font-size: 9.5px; }
   .page-title { font-size: 30px; margin-top: 8px; }
@@ -266,8 +266,8 @@ button, input, textarea { font: inherit; color: inherit; }
 body.home .banner { display: block; }
 .banner video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 66%; display: block; }
 @media (max-width: 720px) { .banner { aspect-ratio: 16 / 9; } .banner video { object-position: 50% 50%; } }
-body.home:not(.banner-below) .header-top .logo { visibility: hidden; } /* the banner already shows the logo */
-body.home:not(.banner-below) .header-top { padding-top: 10px; padding-bottom: 0; }
+body.home:not(.banner-below):not(.full) .header-top .logo { visibility: hidden; } /* the banner already shows the logo */
+body.home:not(.banner-below):not(.full) .header-top { padding-top: 10px; padding-bottom: 0; }
 /* ?banner=abajo (the other example): normal header with logo, categories, then the banner as a plain full-width strip */
 body.banner-below .banner { position: static; z-index: auto; margin: 8px 0 28px; }
 /* White backdrops (full width) behind the categories and page, at z-index -1: they cover the banner (-2) but stay
@@ -401,18 +401,20 @@ body.full.home .banner video { object-position: 50% 60%; }
 body.full.home .header { position: fixed; top: 0; left: 0; right: 0; background: transparent; border-bottom-color: transparent; transition: background-color .25s, color .25s, border-color .25s; }
 body.full.home:not(.past-banner) .header { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
 body.full.home:not(.past-banner) .header .icon-btn { color: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
-body.full.home:not(.past-banner) .nav > a.active, body.full.home:not(.past-banner) .nav > a:hover, body.full.home:not(.past-banner) .dropdown-toggle:hover { border-bottom-color: #fff; }
+body.full.home:not(.past-banner) .nav > a.active, body.full.home:not(.past-banner) .nav > a:hover, body.full.home:not(.past-banner) .nav-split > a.active, body.full.home:not(.past-banner) .nav-split > a:hover, body.full.home:not(.past-banner) .dropdown-toggle:hover { border-bottom-color: #fff; }
 body.full.home .dropdown-menu { color: var(--ink); text-shadow: none; }
 body.full.home.past-banner .header { background: var(--white); border-bottom-color: var(--line); }
 body.full.home .cats-wrap { margin-top: calc(-1 * var(--cats-h, 150px)); z-index: 1; max-width: none; padding-bottom: 14px; }
 body.full.home .cats-wrap::before { display: none; }
 body.full.home .cat-name { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
-@media (min-width: 900px) { /* one row, like YSL: search · menu · cart */
-  body.full.home .header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 24px; }
-  body.full.home .header-top { display: contents; }
-  body.full.home .header-top .logo { display: none; }
-  body.full.home #search-toggle { grid-column: 1; grid-row: 1; justify-self: start; }
-  body.full.home .cart-btn { grid-column: 3; grid-row: 1; justify-self: end; }
-  body.full.home .nav { grid-column: 2; grid-row: 1; padding: 10px 0; }
-  body.full.home .search-bar { grid-column: 1 / -1; grid-row: 2; }
-}
+/* Split menu, like YSL: links on both sides of a centred logo (desktop; mock.js moves the links into .nav-split). */
+body.full .header-top.split { grid-template-columns: 1fr auto 1fr; max-width: none; padding: 16px 32px 14px; }
+.nav-split { display: flex; align-items: center; gap: 30px; padding: 0; flex-wrap: nowrap; }
+.nav-split.left { justify-self: start; } .nav-split.right { justify-self: end; }
+.nav-split > a, .nav-split .dropdown-toggle { white-space: nowrap; }
+.nav-split .icon-btn { margin-left: -8px; }
+.nav-split.left .dropdown-menu { left: 0; transform: none; }
+body.full .header .nav:empty { display: none; }
+body.full.home:not(.past-banner) .header .logo { color: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
+@media (max-width: 1280px) { .nav-split { gap: 20px; } .nav-split > a, .nav-split .dropdown-toggle { letter-spacing: .1em; } body.full .header-top.split { padding-left: 22px; padding-right: 22px; } }
+@media (max-width: 1050px) { .nav-split { gap: 14px; } .nav-split > a, .nav-split .dropdown-toggle { font-size: 11px; letter-spacing: .06em; } }

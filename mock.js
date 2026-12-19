@@ -60,6 +60,7 @@
   function renderCats(activeSlug) {
     const strip = $("#cats"), keep = strip.scrollLeft;
     strip.innerHTML = CATEGORIES.filter((c) => !c.hidden).map((c) => catCircle(c, c.slug === activeSlug)).join("");
+    fitCats();
     strip.scrollTo({ left: keep, behavior: "instant" });
     const act = $(".cat.active", strip);
     // The category's corner scene (stops by itself on pages that are not a category).
@@ -99,8 +100,20 @@
       else pendingBurst = { slug, href, at };
     } else Themes.burst(slug, ...at);
   });
-  $("#cats-left").onclick = () => $("#cats").scrollBy({ left: -400 });
-  $("#cats-right").onclick = () => $("#cats").scrollBy({ left: 400 });
+  // The circles always fill the whole width: as many whole ones as fit (all of them when there is room), stretched
+  // evenly, so the row never ends in a gap or a cut-off circle. The arrows move one screenful.
+  function fitCats() {
+    const strip = $("#cats"), n = strip.children.length; if (!n) return;
+    const phone = innerWidth <= 720, min = phone ? 68 : 104, gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
+    const w = strip.clientWidth - parseFloat(getComputedStyle(strip).paddingLeft) - parseFloat(getComputedStyle(strip).paddingRight);
+    const k = Math.max(1, Math.min(n, Math.floor((w + gap) / (min + gap))));
+    strip.style.setProperty("--cat-w", (w - gap * (k - 1)) / k + "px");
+    strip.dataset.page = k;
+  }
+  addEventListener("resize", fitCats);
+  const catPage = () => { const s = $("#cats"), c = s.firstElementChild; return c ? (c.offsetWidth + (parseFloat(getComputedStyle(s).columnGap) || 0)) * (+s.dataset.page || 1) : 400; };
+  $("#cats-left").onclick = () => $("#cats").scrollBy({ left: -catPage() });
+  $("#cats-right").onclick = () => $("#cats").scrollBy({ left: catPage() });
 
   // ---------- product card ----------
   function stockText(p, color) {
@@ -327,7 +340,7 @@
   function route() {
     const h = location.hash.replace(/^#\/?/, "");
     const [kind, arg] = h.split("/");
-    document.querySelectorAll(".nav > a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#/${h}` || (h === "" && a.getAttribute("href") === "#/")));
+    document.querySelectorAll(".nav > a, .nav-split > a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#/${h}` || (h === "" && a.getAttribute("href") === "#/")));
     const q = $("#search-input").value.trim().toLowerCase();
     afterSwatch = null;
     document.body.classList.remove("home"); $(".banner video").pause(); // viewHome() turns it back on
@@ -365,6 +378,20 @@
   // Home: the frosted menu turns solid white once the page (not the banner) is behind it.
   // ?banner=completo: the full-screen, YSL-style example.
   if (new URLSearchParams(location.search).get("banner") === "completo") document.body.classList.add("full");
+  // Full-screen version: on desktop the links sit on both sides of a centred logo (like YSL); on phones the usual
+  // search · logo · cart row with the links underneath.
+  if (document.body.classList.contains("full")) {
+    const top = $(".header-top"), nav = $(".header .nav"), logo = $(".header-top .logo"), search = $("#search-toggle"), cart = $("#cart-open");
+    const links = [...nav.children], wide = matchMedia("(min-width: 900px)");
+    const left = Object.assign(document.createElement("nav"), { className: "nav-split left" }), right = Object.assign(document.createElement("nav"), { className: "nav-split right" });
+    left.setAttribute("aria-label", "Principal"); right.setAttribute("aria-label", "Más");
+    const layout = () => {
+      if (wide.matches) { left.replaceChildren(...links.slice(0, 4)); right.replaceChildren(...links.slice(4), search, cart); top.replaceChildren(left, logo, right); top.classList.add("split"); nav.replaceChildren(); }
+      else { top.replaceChildren(search, logo, cart); top.classList.remove("split"); nav.replaceChildren(...links); }
+      if (typeof pastBanner === "function") pastBanner();
+    };
+    layout(); wide.addEventListener("change", layout);
+  }
   function pastBanner() {
     const b = document.body, full = b.classList.contains("full"), hh = $(".header").offsetHeight;
     if (full) b.style.setProperty("--cats-h", $(".cats-wrap").offsetHeight + "px"); // the categories sit over the bottom of the video
