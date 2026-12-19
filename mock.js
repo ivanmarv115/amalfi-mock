@@ -401,6 +401,58 @@
     b.classList.toggle("past-banner", b.classList.contains("home") && past);
   }
   addEventListener("scroll", pastBanner, { passive: true }); addEventListener("resize", pastBanner); pastBanner();
+
+  // Full-screen version, like YSL: the page never rests halfway through the video. A scroll down from the video
+  // glides to where the categories meet the menu; a scroll up from there glides back to the top.
+  if (document.body.classList.contains("full")) {
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    let busy = false, timer = 0, prev = scrollY, lastDir = 0;
+    const stop = () => { const b = $(".banner"); return b.offsetHeight - $(".cats-wrap").offsetHeight - $(".header").offsetHeight; }; // where the categories stick
+    const active = () => document.body.classList.contains("home") && !document.querySelector("#overlay:not(.hidden), .modal:not(.hidden)");
+    const glide = (to) => {
+      busy = true;
+      const from = scrollY, t0 = performance.now(), ms = still.matches ? 0 : 650;
+      const step = (now) => {
+        const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = 1 - Math.pow(1 - k, 3);
+        window.scrollTo({ top: from + (to - from) * e, behavior: "instant" });
+        if (k < 1) requestAnimationFrame(step); else setTimeout(() => { busy = false; }, 120);
+      };
+      requestAnimationFrame(step);
+    };
+    // Where a move in direction dir (1 down, -1 up) should land, or null to scroll normally.
+    const target = (dir) => {
+      const T = stop(), y = scrollY;
+      if (dir > 0 && y < T - 1) return T;
+      if (dir < 0 && y > 0 && y <= T + 1) return 0;
+      return null;
+    };
+    addEventListener("wheel", (e) => {
+      if (!active() || e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      if (busy) { e.preventDefault(); return; } // swallow the trackpad's momentum while gliding
+      const dir = Math.sign(e.deltaY), T = stop();
+      // scrolling up from the page: once the next step would reach into the video, go all the way up
+      const to = target(dir) ?? (dir < 0 && scrollY > T && scrollY + e.deltaY < T ? 0 : null);
+      if (to !== null) { e.preventDefault(); glide(to); }
+    }, { passive: false });
+    addEventListener("keydown", (e) => {
+      if (!active() || e.target.closest("input, textarea, select, [contenteditable]")) return;
+      const dir = ["ArrowDown", "PageDown", " "].includes(e.key) && !e.shiftKey ? 1 : ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey) ? -1 : 0;
+      if (!dir) return;
+      if (busy) { e.preventDefault(); return; }
+      const to = target(dir);
+      if (to !== null) { e.preventDefault(); glide(to); }
+    });
+    // Touch, scrollbar and anything else: when scrolling stops halfway, finish the move in the direction it went.
+    addEventListener("scroll", () => {
+      const y = scrollY; if (y !== prev) lastDir = Math.sign(y - prev); prev = y;
+      if (busy) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const y = scrollY, T = stop();
+        if (active() && y > 1 && y < T - 1 && !busy) glide(lastDir > 0 ? T : 0);
+      }, 140);
+    }, { passive: true });
+  }
   window.addEventListener("hashchange", () => { $("#search-input").value = ""; route(); window.scrollTo({ top: 0 }); });
 
   // ---------- events (delegated) ----------
